@@ -71,9 +71,9 @@ const SHOTS = [
   // landing, and the prequal code screen.
   { file: 'keep-full.png', page: 'landing-keep.html', q: '&consent=1&stat=1' },
   { file: 'keep-desktop.png', page: 'landing-keep.html', q: '&consent=1', w: 1440 },
-  { file: 'keep-stat-term.png', page: 'landing-keep.html', q: '&stat=1', span: ['.kg-ribbon', '.kg-lockline'] },
-  { file: 'keep-stat-apr.png', page: 'landing-keep.html', q: '&stat=2', span: ['.kg-ribbon', '.kg-lockline'] },
-  { file: 'keep-stat-pymt.png', page: 'landing-keep.html', q: '&stat=3', span: ['.kg-ribbon', '.kg-lockline'] },
+  { file: 'keep-stat-term.png', page: 'landing-keep.html', q: '&stat=2', span: ['.kg-ribbon', '.kg-lockline'] },
+  { file: 'keep-stat-apr.png', page: 'landing-keep.html', q: '&stat=3', span: ['.kg-ribbon', '.kg-lockline'] },
+  { file: 'keep-stat-pymt.png', page: 'landing-keep.html', q: '&stat=1', span: ['.kg-ribbon', '.kg-lockline'] },
   { file: 'keep-edit.png', page: 'landing-keep.html', q: '&consent=1&stat=1&state=notmine', el: '.kg-card' },
   { file: 'keep-error.png', page: 'landing-keep.html', q: '&consent=1&stat=1&state=retry', el: '.kg-card' },
   { file: 'keep-soft.png', page: 'landing-keep.html', q: '&state=nomatch', first: true },

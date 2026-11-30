@@ -12,7 +12,7 @@
    3 misses → the soft landing "We couldn't find your offer"; came back with a different number → already saved.
    OFFER DETAILS: desktop shows Term, APR and Est. Mo. Pymt side by side. Mobile has room for one, so the slot beside
    the amount is a CAROUSEL of the three: it just goes through them on its own, with no dots or arrows (a tap, swipe
-   or arrow key also moves it). Values come from pq.js (window.rfPq). ?stat=1|2|3 opens on a slide and holds it
+   or arrow key also moves it). Mobile opens on Est. Mo. Pymt (.kg-lead), then Term, then APR (Nov 30 2026). Values come from pq.js (window.rfPq). ?stat=1|2|3 opens on a slide and holds it
    (board renders). */
 body{background:#fff}
 [hidden]{display:none!important}
@@ -32,7 +32,7 @@ body{background:#fff}
 .kg-clip{overflow:hidden}
 .kg-track{display:grid;list-style:none;margin:0;padding:0}
 .kg-stat{grid-area:1/1;text-align:center;transition:transform .45s cubic-bezier(.3,.7,.2,1),opacity .35s ease}
-.kg-stat:not(:first-child){opacity:0;transform:translateX(100%)}
+.kg-stat:not(.kg-lead){opacity:0;transform:translateX(100%)}
 .kg-stat span{display:block;font:400 13px/1.3 'Plus Jakarta Sans',sans-serif;color:#595959;white-space:nowrap}
 .kg-stat b{display:block;font:700 16px/1.4 'Plus Jakarta Sans',sans-serif;color:#0D2240;margin-top:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .kg-lockline{display:flex;align-items:center;margin:0 -1px 13px}
@@ -119,7 +119,7 @@ body.kg-nomatch .rf-footer.pq-legal-footer{border-radius:0}
 .kg-stats{flex:none;margin-top:18px;cursor:default}
 .kg-clip{overflow:visible}
 .kg-track{display:flex}
-.kg-stat,.kg-stat:not(:first-child){flex:none;width:150px;opacity:1!important;transform:none!important;transition:none}
+.kg-stat,.kg-stat:not(.kg-lead){flex:none;width:150px;opacity:1!important;transform:none!important;transition:none}
 .kg-stat+.kg-stat{border-left:1px solid #CDCDCD}
 .kg-stat b{margin-top:7px}
 .kg-m{display:none}
@@ -155,7 +155,7 @@ body.kg-nomatch .rf-footer.pq-legal-footer{border-radius:0}
 <div class="kg-clip"><ul class="kg-track">
 <li class="kg-stat"><span>Term</span><b data-kg="term">3 Years</b></li>
 <li class="kg-stat"><span>APR</span><b data-kg="apr">13.34%</b></li>
-<li class="kg-stat"><span>Est. Mo. Pymt</span><b data-kg="monthly">$423/mo</b></li>
+<li class="kg-stat kg-lead"><span>Est. Mo. Pymt</span><b data-kg="monthly">$423/mo</b></li>
 </ul></div></div>
 </div>
 <div class="kg-lockline" aria-hidden="true"><span class="kg-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1" fill="currentColor"/></svg></span></div>
@@ -222,12 +222,13 @@ body.kg-nomatch .rf-footer.pq-legal-footer{border-radius:0}
 <style>.pq-legal-footer .legal{margin-top:0}.pq-legal-footer .legal a{color:inherit;text-decoration:underline}.pq-legal-footer .pq-proc{margin-top:12px}.pq-legal-footer .pq-gap{margin-top:12px}.pq-legal-footer .pq-links{display:flex;flex-wrap:wrap;column-gap:10px;row-gap:4px}.pq-legal-footer .pq-links a{text-decoration:none}</style>
 
 <script src="pq.js?v=8"></script><script>(function(){
-// OFFER DETAILS CAROUSEL (mobile): Term → APR → Est. Mo. Pymt in the slot beside the amount, one at a time.
+// OFFER DETAILS CAROUSEL (mobile): Est. Mo. Pymt → Term → APR in the slot beside the amount, one at a time.
+// The payment (.kg-lead) is last in the markup so desktop keeps Term, APR, Est. Mo. Pymt; the rotation starts with it (Nov 30 2026).
 // It just goes through them: it advances on its own every few seconds, round and round. No dots or arrows (Nov 18 2026).
 // A tap or swipe (or arrow keys) moves it by hand and it carries on from there. It waits while the page is hidden.
 // People who ask for reduced motion get the same rotation without the slide (the value simply changes).
 // Desktop (760 and up) shows all three side by side, so nothing moves there.
-var Q=window.rfPq,box=document.getElementById('kgStats'),stats=[].slice.call(box.querySelectorAll('.kg-stat')),
+var Q=window.rfPq,box=document.getElementById('kgStats'),stats=[].slice.call(box.querySelectorAll('.kg-stat')).sort(function(a,b){return b.classList.contains('kg-lead')-a.classList.contains('kg-lead')}),
  n=stats.length,i=0,timer=null,held=false,wide=window.matchMedia('(min-width:760px)');
 function put(k,v){var e=box.querySelector('[data-kg="'+k+'"]');if(e)e.textContent=v}
 if(Q){var p=Q.price();put('term',p.term+(p.term===1?' Year':' Years'));put('apr',p.apr.toFixed(2)+'%');put('monthly','$'+Math.round(p.monthly).toLocaleString('en-US')+'/mo')}
