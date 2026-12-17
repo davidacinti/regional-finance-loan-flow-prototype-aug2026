@@ -263,3 +263,4 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 .rs-off{display:block;margin:14px 0 4px;padding:0;border:0;background:none;color:var(--dim);font:600 12px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:underline;cursor:pointer}
 .rs-off:hover{color:#2A71D4}
 .rs-dl .rs-chips{flex-wrap:nowrap}
+.rs-gap{display:block;margin:-2px 0;text-align:center;font:600 10.5px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:#ffffff8c;letter-spacing:.02em}

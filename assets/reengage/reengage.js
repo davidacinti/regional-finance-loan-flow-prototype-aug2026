@@ -438,9 +438,11 @@
       const ico = m => m.ch === 'text' ? ['rs-app-text', 'bi-chat-fill'] : m.ch === 'email' ? ['rs-app-mail', 'bi-envelope-fill'] : ['rs-app-call', 'bi-telephone-fill'];
       const pv = (m, soon) => m.ch === 'text' ? h(m.body) : m.ch === 'email' ? '<b>' + h(m.email[0]) + '</b> ' + h(m.email[1]) : m.human ? 'A Regional agent ' + (soon ? 'calls' : 'called') + ' about the offer.' : 'Decagon AI agent. It hands off to a live agent if answered.';
       const lastT = mine.length ? mine[mine.length - 1].t : null;
-      const notes = mine.map(m => {
+      // A small grey gap between notifications that arrive at different times, such as +23 hrs.
+      const gap = d => { const n = d < 60 ? d : d < 1440 ? Math.round(d / 60) : Math.round(d / 1440), u = d < 60 ? 'min' : d < 1440 ? 'hr' : 'day'; return '+' + n + ' ' + u + (n === 1 || u === 'min' ? '' : 's'); };
+      const notes = mine.map((m, i) => {
         const isNew = R.prev != null && m.t > R.prev, tag = hold(m), a = ico(m), txt = pv(m);
-        return '<button type="button" class="rs-notif' + (isNew ? ' fresh' : '') + (m.t === lastT ? '' : ' mini') + '" data-rs-msg="' + m.id + '"><span class="rs-app ' + a[0] + '"><i class="bi ' + a[1] + '"></i><em class="rs-num">' + (plan.indexOf(m) + 1) + '</em></span><span class="rs-n">' +
+        return (i && m.t > mine[i - 1].t ? '<span class="rs-gap">' + gap(m.t - mine[i - 1].t) + '</span>' : '') + '<button type="button" class="rs-notif' + (isNew ? ' fresh' : '') + (m.t === lastT ? '' : ' mini') + '" data-rs-msg="' + m.id + '"><span class="rs-app ' + a[0] + '"><i class="bi ' + a[1] + '"></i><em class="rs-num">' + (plan.indexOf(m) + 1) + '</em></span><span class="rs-n">' +
           '<span class="rs-n-head"><b>' + (m.ch === 'call' ? 'Missed call · ' : '') + keyName(m) + '</b><em>' + after(m.t, j.t).replace(' after leaving', ' later') + '</em></span>' +
           (tag ? '<span class="rs-n-tag">' + h(tag) + '</span>' : '') + '<span class="rs-n-text">' + txt + '</span></span></button>';
       }).join('');
