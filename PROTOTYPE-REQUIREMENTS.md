@@ -186,7 +186,7 @@ Unknown-customer fields must start blank. The prototype does not know the custom
 - Keep mobile browser behavior natural; do not simulate an operating-system keyboard.
 - Use clearly fictional/demo credential guidance.
 - The bank-link experience is temporary and is expected to be replaced by Plaid. Keep it aligned with the supplied mockups rather than expanding or redesigning it.
-- The bank success screen shows only the bank logo, success confirmation, Continue, Add more accounts, and Yodlee attribution. Do not display a connected-account card, account name, or masked account number.
+- The bank success screen shows only the bank logo, success confirmation, Continue, Add more accounts, and Plaid attribution. Do not display a connected-account card, account name, or masked account number.
 
 ## Funded screen
 
