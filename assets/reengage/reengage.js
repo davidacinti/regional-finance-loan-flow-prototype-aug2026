@@ -11,6 +11,11 @@
   const PRE_OFFER = ['confirmPhone', 'sms', 'review', 'knownConfirm', 'ready', 'checking', 'prequalLanding', 'reentry', 'offerCode', 'pqOpt3', 'pqDesign3', 'save', 'emailOtp'];
   const LATER = ['processing', 'funding', 'sign'];
   const RESUME = { P1: 'offer', DS03: 'bankIntro', DS04: 'credit' };
+  // Before the first text code the customer has no session to come back to. A link then starts the flow over
+  // (affiliate landing, or confirm phone). After it, a link opens Re-entry, the code, then the screen they left.
+  const PRE_CODE = ['confirmPhone', 'knownConfirm', 'sms', 'offerCode', 'prequalLanding', 'pqOpt3', 'pqDesign3', 'reentry', 'blank', 'rsEnded', 'rsSurvey'];
+  const RESUME_PAGE = { review: 'review', ready: 'ready', checking: 'ready' };
+  const PAGE_NAME = { confirmPhone: 'Confirm phone', knownConfirm: 'Confirm phone', sms: 'the text code', offerCode: 'Offer code', reentry: 'Re-entry', review: 'Review details', ready: 'Check offers', checking: 'Check offers', prequalLanding: 'Affiliate offer' };
   const STEP = { LD: 'Affiliate offer', P1: 'Prequal offer page', DS03: 'Bank link', DS04: 'Final credit check' };
   const CODE = { LD: 'Lane D', P1: 'DS-01', DS03: 'DS-03', DS04: 'DS-04' };
   const RANK = { LD: 0, P1: 1, DS03: 2, DS04: 3 };
@@ -93,7 +98,7 @@
     if (PAGE_STEP[p]) return { ok: true, step: PAGE_STEP[p] };
     if (/^aff:/.test(p)) return { ok: false, why: "Still on the partner's site. Regional can't message them yet." };
     if (S.flow === 'unknown') return { ok: false, why: 'New customers join the journey once they see an offer.' };
-    if (S.flow && (PRE_OFFER.includes(p) || p)) return p === 'blank' ? { ok: false, why: '' } : { ok: true, step: S.pq ? 'LD' : 'P1' };
+    if (S.flow && (PRE_OFFER.includes(p) || p)) return p === 'blank' ? { ok: false, why: '' } : { ok: true, step: S.pq && !R.coded ? 'LD' : 'P1' };
     return { ok: false, why: '' };
   }
 
@@ -103,7 +108,7 @@
     stopPlay();
     if (R.start == null) { const [hh, mm] = R.at.split(':').map(Number); R.start = R.clock = today() * DAY + hh * 60 + mm; }
     else if (R.events.length && R.events[R.events.length - 1].t >= R.clock) R.clock += 10;
-    R.events.push({ type: 'stop', step: w.step, t: R.clock });
+    R.events.push({ type: 'stop', step: w.step, t: R.clock, page: S.page, coded: !!R.coded });
     R.prev = R.clock; R.away = true; R.view = null;
     if (!docked()) R.open = false;
     compute(); paint(); top();
@@ -142,17 +147,23 @@
     R.view = m.ch === 'text' ? 'texts' : m.ch === 'email' ? { email: m.id } : { call: m.id };
     paint(); top();
   }
+  // Where a link takes the customer: the first screen, and the screen the code step hands them to.
+  function route() {
+    const step = furthest(), st = R.events.filter(e => e.type === 'stop' && e.step === step).slice(-1)[0] || {};
+    if (!R.coded) return { step, first: step === 'LD' || S.pq ? 'prequalLanding' : 'confirmPhone', resume: null, path: [step === 'LD' || S.pq ? 'Affiliate offer' : 'Confirm phone', 'Text code', 'Review details'] };
+    const resume = RESUME_PAGE[st.page] || RESUME[step] || 'offer';
+    return { step, first: 'reentry', resume, path: ['Re-entry', 'Text code', PAGE_NAME[resume] || STEP[step]] };
+  }
+  const pathHtml = () => { if (R.start == null || ended() || stopped()) return ''; const r = route(); return '<p class="rs-path"><b>The link opens</b> ' + r.path.map(h).join(' <i class="bi bi-chevron-right" aria-hidden="true"></i> ') + (R.coded ? '' : '<br><small>No code entered yet, so the flow starts over</small>') + '</p>'; };
   function openLink(m) {
     stopPlay(); R.away = false; R.view = null;
     if (m.key === 'SURVEY') { S.page = 'rsSurvey'; S.rsAnswer = null; render(); return; }
     R.events.push({ type: 'visit', t: R.clock });
     compute();
     if (ended()) { S.page = 'rsEnded'; render(); return; }
-    const step = furthest();
-    S.sms = false; S.hist = [];
-    if (step === 'LD') { S.rsResume = null; go('prequalLanding', false); return; }
-    S.rsResume = RESUME[step]; S.rsCredit = step === 'DS04'; if (step === 'DS04') S.bank = true;
-    go('reentry', false);
+    const r = route();
+    S.sms = false; S.hist = []; S.rsResume = r.resume; S.rsCredit = r.step === 'DS04'; if (r.step === 'DS04') S.bank = true;
+    go(r.first, false);
   }
 
   // ---- render hooks: custom pages, resume after the code, booked, resets, start-screen card ----
@@ -161,6 +172,7 @@
     if (S.page === 'blank' && R.start != null) { stopPlay(); R = fresh(R); }
     if (S.page === 'rsEnded' || S.page === 'rsSurvey') { baseRender(shouldScroll); app.innerHTML = S.page === 'rsEnded' ? endedPage() : surveyPage(); wireApp(); paint(); return; }
     baseRender(shouldScroll);
+    if (S.flow && !PRE_CODE.includes(S.page) && !/^aff:/.test(String(S.page))) R.coded = true;
     if (S.page === 'blank') { const b = app.querySelector('.body'); if (b && !b.querySelector('[data-rs-open]')) b.insertAdjacentHTML('beforeend', '<div class="flow-choice rs-choice"><button class="btn-main" data-rs-open type="button"><i class="bi bi-broadcast" aria-hidden="true"></i> Re-engagement simulator</button><p>Drop off at any step and watch the texts, emails and Decagon AI calls play out on the phone.</p></div>'); }
     if (S.page === 'sms' && S.rsResume) app.querySelectorAll('[data-go]').forEach(b => { if (/verify/i.test(b.textContent)) b.dataset.go = S.rsResume; });
     if (S.rsResume && S.page === S.rsResume) { S.rsResume = null; setTimeout(() => { S.rsCredit = false; }); }
@@ -308,7 +320,7 @@
       const nx = later()[0], nxs = nx ? later().filter(m => m.t === nx.t) : [];
       const ct = j.step === 'LD' ? contact() : null;
       const line = stopped() ? h(fname()) + (stopped().type === 'booked' ? ' booked the loan · messages stopped' : ' replied STOP · messages stopped')
-        : h(fname()) + (j.n > 1 ? ' left again, at ' : ' left at ') + STEP[j.step] + ' · ' + (dl < 0 ? 'offer ended ' : 'offer ends ') + E.fday(R.out.last);
+        : h(fname()) + (j.n > 1 ? ' left again, at ' : ' left at ') + (PAGE_NAME[(lastStop() || {}).page] || STEP[j.step]) + ' · ' + (dl < 0 ? 'offer ended ' : 'offer ends ') + E.fday(R.out.last);
       const limit = ct && allowed(ct) !== 'every channel' ? '<p class="rs-ls-limit">' + h(chName(ct.ch)) + ' lead: ' + h(allowed(ct)) + ' until ' + h(fname()) + ' accepts Regional’s terms</p>' : '';
       const ico = m => m.ch === 'text' ? ['rs-app-text', 'bi-chat-fill'] : m.ch === 'email' ? ['rs-app-mail', 'bi-envelope-fill'] : ['rs-app-call', 'bi-telephone-fill'];
       const notes = mine.map(m => {
@@ -334,7 +346,7 @@
       const body = h(m.body).replace(h(E.SAMPLE.link), '<a href="#" data-rs-link="' + m.id + '">' + h(E.SAMPLE.link) + '</a>');
       return stamp + '<div class="rs-bubble">' + body + (m.line ? '<span class="rs-optout">' + h(E.OPTOUT) + '</span>' : '') + '</div>';
     }).join('');
-    return '<div class="rs-app-view"><div class="rs-bar"><button type="button" data-rs-back aria-label="Back"><i class="bi bi-chevron-left"></i></button><span class="rs-avatar">RF</span><b>Regional Finance</b></div><div class="rs-thread">' + items + '</div><p class="rs-note">Tap a link to come back. Only STOP and HELP get a reply.</p></div>';
+    return '<div class="rs-app-view"><div class="rs-bar"><button type="button" data-rs-back aria-label="Back"><i class="bi bi-chevron-left"></i></button><span class="rs-avatar">RF</span><b>Regional Finance</b></div><div class="rs-thread">' + items + '</div>' + pathHtml() + '<p class="rs-note">Tap a link to come back. Only STOP and HELP get a reply.</p></div>';
   }
   function emailHtml(m) {
     if (!m) return '';
@@ -343,7 +355,7 @@
       '<div class="rs-mail-meta"><b>Regional Finance</b><em>' + fdt(m.t) + '</em><h4>' + h(subj) + '</h4><p>' + h(pre) + '</p></div>' +
       '<div class="rs-mail-card"><img src="assets/rf-logo.svg" alt="Regional Finance" class="rs-mail-logo"><h5>' + h(head) + '</h5>' +
       (m.key === 'SURVEY' ? '<p>Tap below to answer. It takes 10 seconds.</p>' : '<p>Pick up right where you left off. It only takes a few minutes, 100% online.</p>') +
-      '<button type="button" class="rs-mail-btn" data-rs-link="' + m.id + '">' + h(cta) + '</button><p class="rs-mail-fine">Checking your offer won’t affect your credit score. You can unsubscribe at any time.</p></div></div>';
+      '<button type="button" class="rs-mail-btn" data-rs-link="' + m.id + '">' + h(cta) + '</button><p class="rs-mail-fine">Checking your offer won’t affect your credit score. You can unsubscribe at any time.</p></div>' + (m.key === 'SURVEY' ? '' : pathHtml()) + '</div>';
   }
   function callHtml(m) {
     if (!m) return '';

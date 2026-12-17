@@ -210,3 +210,5 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 .rs-setup>.rs-opts{margin-top:8px}
 /* While the customer is away, the app behind the lock screen keeps its fixed bars out of sight. */
 .phone.rs-away .sticky-offer,.phone.rs-away [class*="sticky"]{display:none!important}
+.rs-path{margin:10px 12px 0;padding:8px 10px;border-radius:10px;background:#EEF3FA;color:#0D2240;font:500 12px/1.45 "Plus Jakarta Sans",system-ui,sans-serif}
+.rs-path b{display:block;font-size:11px;color:#595959;font-weight:700}.rs-path i{font-size:9px;color:#595959}.rs-path small{color:#595959}
