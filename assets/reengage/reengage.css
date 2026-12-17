@@ -1,0 +1,137 @@
+/* Re-engagement simulator (Dec 2026). Regional web colors: brand blue #2A71D4, deep blue #0D2240, soft blue #D9F3FC,
+   green #177245, text #363636 / #595959. No lime. */
+.rs-panel{--b:#2A71D4;--n:#0D2240;--soft:#D9F3FC;--g:#177245;--line:#E3E7EC;--tx:#363636;--dim:#595959;
+  font:400 13px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--tx);background:#fff;padding:18px 18px 40px;overflow-y:auto;z-index:120;box-sizing:border-box}
+.rs-panel *{box-sizing:border-box}
+body.rs-docked .layout{grid-template-columns:270px 1fr 380px}
+body.rs-docked .rs-panel{position:sticky;top:0;height:100vh;border-left:1px solid #E3E7EC}
+body.rs-docked:not(.rs-open) .layout{grid-template-columns:270px 1fr}
+body.rs-docked:not(.rs-open) .rs-panel{display:none}
+body:not(.rs-docked) .rs-panel{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);box-shadow:-12px 0 30px #0d224033;transform:translateX(105%);transition:transform .2s}
+body:not(.rs-docked).rs-open .rs-panel{transform:none}
+@media (prefers-reduced-motion:reduce){body:not(.rs-docked) .rs-panel{transition:none}}
+.rs-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}
+.rs-eyebrow{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--b)}
+.rs-head h2{margin:2px 0 0;font-size:19px;font-weight:800;color:var(--n)}
+.rs-x{border:0;background:none;font-size:24px;line-height:1;color:var(--dim);padding:2px 6px;cursor:pointer}
+.rs-sec{padding:12px 0 14px;border-bottom:1px solid var(--line)}
+.rs-sec:last-of-type{border-bottom:0}
+.rs-h{margin:0 0 8px;font-size:13px;font-weight:800;color:var(--n)}
+.rs-h-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rs-mini{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--dim);cursor:pointer}
+.rs-picks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rs-pick{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:9px 11px;border:1.5px solid #CFD6DE;border-radius:12px;background:#fff;cursor:pointer;text-align:left;font:inherit;color:var(--n)}
+.rs-pick b{font-size:13.5px}.rs-pick span{font-size:11px;color:var(--dim)}
+.rs-pick:hover{border-color:var(--b)}
+.rs-pick.on{border-color:var(--b);background:var(--soft)}
+.rs-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.rs-opts label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:600;color:var(--dim)}
+.rs-opts select{font:inherit;font-size:13px;font-weight:500;color:var(--tx);padding:6px 8px;border:1px solid #CFD6DE;border-radius:8px;background:#fff}
+.rs-fixed{font-style:normal;font-size:13px;font-weight:500;color:var(--tx);padding:7px 0}
+.rs-hint{margin:8px 0 0;font-size:12px;color:var(--dim)}
+.rs-drop{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;margin-top:10px;border:0;border-radius:999px;background:var(--b);color:#fff;font:700 13.5px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.rs-link{display:block;margin-top:8px;border:0;background:none;padding:0;color:var(--b);font:600 12px "Plus Jakarta Sans",sans-serif;text-decoration:underline;cursor:pointer}
+.rs-now{display:grid;grid-template-columns:1.6fr 1fr;gap:8px;padding:10px 12px;border-radius:12px;background:var(--soft);margin-bottom:10px}
+.rs-now span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--n);opacity:.75}
+.rs-now b{font-size:15px;color:var(--n)}
+.rs-sum{margin:10px 0 0;font-size:12.5px}
+/* Play / Next / +1 day */
+.rs-ctl{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
+.rs-ctl button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:38px;border:1.5px solid #2A71D4;border-radius:999px;background:#fff;color:#2A71D4;font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;padding:4px 8px}
+.rs-ctl .rs-play{background:#2A71D4;color:#fff}
+.rs-ctl button:disabled{border-color:#D5DBE3;background:#fff;color:#9AA4B2;cursor:default}
+.rs-ctl.dark button{border-color:#ffffffb3;background:transparent;color:#fff}
+.rs-ctl.dark .rs-play{background:#fff;color:#0D2240;border-color:#fff}
+.rs-ctl.dark button:disabled{opacity:.35;background:transparent;color:#fff}
+/* Day by day */
+.rs-days{list-style:none;margin:0;padding:0}
+.rs-dh{display:flex;justify-content:space-between;gap:8px;margin:12px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line);font-size:12px}
+.rs-dh:first-child{margin-top:2px}
+.rs-dh b{color:var(--n)}.rs-dh span{color:var(--dim)}
+.rs-dh.fut{opacity:.7}
+.rs-it{display:grid;grid-template-columns:18px 54px 1fr;align-items:start;gap:4px;padding:4px 0}
+.rs-it>i{font-size:13px;margin-top:2px}
+.rs-it.text>i{color:var(--b)}.rs-it.email>i{color:var(--n)}.rs-it.call>i{color:var(--g)}.rs-it.ev>i{color:#C79E33}.rs-it.sk>i{color:#9AA4B2}
+.rs-tm{font-size:11.5px;color:var(--dim);padding-top:1px}
+.rs-tx{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;background:none;padding:0;font:inherit;color:inherit;min-width:0}
+button.rs-tx{cursor:pointer;border-radius:6px}
+button.rs-tx:hover b{color:var(--b);text-decoration:underline}
+.rs-tx b{font-weight:700;color:var(--n)}
+.rs-tx span{font-size:12px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.rs-tx small{font-size:11px;color:var(--dim);line-height:1.35}
+.rs-it.fut{opacity:.55}
+.rs-it.rs-next{opacity:1}.rs-it.rs-next .rs-tm::after{content:" next";display:block;font-size:10px;font-weight:700;color:var(--b);text-transform:uppercase}
+.rs-it.rs-cur{background:#FFF6E8;border-radius:8px}
+.rs-it.ev b{color:#8A6D1E}
+.rs-it.sk b{color:#7A8594;font-weight:600;text-decoration:line-through}
+.rs-setup{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.rs-setup summary{cursor:pointer;font-weight:700;font-size:12px;color:var(--dim)}
+.rs-check{display:flex;gap:8px;align-items:flex-start;margin:7px 0}
+.rs-check input{margin-top:3px}
+.rs-dim{color:#595959}
+
+/* Floating buttons */
+.rs-fab{position:fixed;top:12px;right:12px;z-index:110;display:flex;gap:6px;font:700 13px "Plus Jakarta Sans",system-ui,sans-serif}
+.rs-fab button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 14px;border-radius:999px;border:0;cursor:pointer;font:inherit;box-shadow:0 4px 14px #0d224033}
+.rs-fab-drop{background:#2A71D4;color:#fff}
+.rs-fab-toggle{background:#0D2240;color:#fff}
+body.rs-docked.rs-open .rs-fab .rs-fab-toggle{display:none}
+body.rs-docked.rs-open .rs-fab{right:392px}
+@media (max-width:720px){.rs-fab{top:64px;right:10px;font-size:12px}.rs-fab button{min-height:32px;padding:4px 10px}body.rs-is-away .rs-fab{top:auto;bottom:112px}}
+/* Start screen card */
+.phone .rs-choice .btn-main{background:#0D2240;border-color:#0D2240}
+
+/* The phone while the customer is away: it shrinks to one screen with the lock screen and a simulator dock */
+.phone.rs-away{height:min(852px,calc(100vh - 48px));min-height:0!important;overflow:hidden}
+@media (max-width:720px){.phone.rs-away{height:100vh;height:100dvh}}
+.rs-lock{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;background:linear-gradient(165deg,#0D2240 0%,#1B4C8F 55%,#2A71D4 100%);font-family:-apple-system,"SF Pro Text","Plus Jakarta Sans",system-ui,sans-serif}
+.rs-lock[hidden]{display:none}
+.rs-screen{flex:1;min-height:0;overflow-y:auto}
+.rs-ls{padding:28px 14px 12px;color:#fff}
+.rs-ls-top{text-align:center;margin-bottom:12px}
+.rs-ls-date{font-size:17px;font-weight:600;opacity:.92}
+.rs-ls-time{font-size:72px;font-weight:700;line-height:1;letter-spacing:-2px}
+.rs-ls-left{margin:0 auto 14px;width:fit-content;max-width:100%;padding:5px 12px;border-radius:999px;background:#ffffff26;font-size:12.5px;text-align:center}
+.rs-ls-empty{text-align:center;opacity:.85;margin-top:40px}
+.rs-notifs{display:flex;flex-direction:column;gap:8px}
+.rs-notif{display:flex;gap:10px;text-align:left;width:100%;padding:11px 12px;border:0;border-radius:18px;background:#ffffffde;color:#1c1c1e;cursor:pointer;box-shadow:0 2px 10px #0003}
+.rs-notif.fresh{animation:rs-in .4s ease-out;box-shadow:0 0 0 2px #fff,0 4px 16px #0005}
+@keyframes rs-in{from{transform:translateY(-10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.rs-notif.fresh{animation:none}}
+.rs-app{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;color:#fff;font-size:17px}
+.rs-app.big{width:56px;height:56px;border-radius:16px;font-size:28px;margin:0 auto 8px}
+.rs-app-text{background:#34C759}.rs-app-mail{background:#1C7CF4}.rs-app-call{background:#177245}
+.rs-n{display:flex;flex-direction:column;min-width:0;flex:1}
+.rs-n-head{display:flex;justify-content:space-between;gap:6px;font-size:13.5px}
+.rs-n-head em{font-style:normal;font-size:11.5px;color:#6b6b70;white-space:nowrap}
+.rs-n-text{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rs-dock{flex:none;padding:8px 12px 12px;background:#0b1a33f2;color:#fff;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+.rs-dock p{margin:0 0 7px;font-size:11px;color:#C9D6E8;text-align:center}
+.rs-app-view{min-height:100%;background:#fff;color:#1c1c1e}
+.rs-bar{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:14px 12px 10px;background:#F7F7F8;border-bottom:1px solid #E5E5EA;font-size:15px;z-index:1}
+.rs-bar button{border:0;background:none;color:#1C7CF4;font-size:16px;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:2px}
+.rs-avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#8E8E93;color:#fff;font-size:12px;font-weight:700}
+.rs-thread{padding:10px 12px 20px;display:flex;flex-direction:column;align-items:flex-start}
+.rs-stamp{align-self:center;margin:12px 0 6px;font-size:11px;color:#8E8E93}
+.rs-bubble{max-width:82%;margin:2px 0;padding:8px 12px;border-radius:18px;background:#E9E9EB;font-size:15px;line-height:1.32;overflow-wrap:anywhere}
+.rs-bubble a{color:#1C7CF4;text-decoration:underline}
+.rs-optout{color:#8C97A6}
+.rs-note{margin:0 12px 16px;font-size:11px;color:#8E8E93;text-align:center}
+.rs-mail-meta{padding:14px 16px 10px;border-bottom:1px solid #E5E5EA}
+.rs-mail-meta b{font-size:15px}.rs-mail-meta em{float:right;font-style:normal;font-size:11.5px;color:#8E8E93}
+.rs-mail-meta h4{margin:8px 0 2px;font-size:17px;font-weight:700}.rs-mail-meta p{margin:0;color:#6b6b70;font-size:13px}
+.rs-mail-card{margin:16px;padding:22px 18px;border-radius:14px;background:#F4F8FD;text-align:center;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+.rs-mail-logo{height:26px;margin-bottom:14px}
+.rs-mail-card h5{margin:0 0 8px;font-size:21px;font-weight:800;color:#0D2240;line-height:1.25}
+.rs-mail-card p{margin:0 0 16px;color:#363636;font-size:14px}
+.rs-mail-btn{border:0;border-radius:999px;background:#2A71D4;color:#fff;font:700 15px "Plus Jakarta Sans",sans-serif;padding:12px 24px;cursor:pointer}
+.rs-mail-fine{margin:16px 0 0!important;font-size:11px!important;color:#595959!important}
+.rs-call-card{padding:24px 18px;text-align:center}
+.rs-call-card h4{margin:0;font-size:20px}
+.rs-call-card ol{text-align:left;margin:16px 0;padding-left:20px;font-size:14px;line-height:1.45}
+.rs-call-card li{margin-bottom:8px}
+/* In-app pages the simulator adds: offer ended, survey */
+.phone .rs-page .title{margin-bottom:12px}
+.phone .rs-survey{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.phone .rs-survey .btn-alt{width:100%;margin:0}
+.phone .rs-page-ok{display:block;font-size:44px;color:#177245;margin:10px 0}
