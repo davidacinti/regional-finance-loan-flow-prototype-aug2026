@@ -233,15 +233,17 @@
   // The dock's offer timeline: the last 30 days of the offer, then 3 days after it ends (the survey). The numbers under the
   // line pick how many days were left when the customer first leaves. Dots are this offer's messages (filled = arrived).
   function timelineHtml() {
-    const last = R.out.last, base = last - 30, X = t => Math.max(0, Math.min(100, (t / DAY - base) / 33 * 100)).toFixed(2) + '%';
+    // The line runs from the day the customer first left to just past the offer end (the survey goes 2 days after),
+    // so a short runway fills the line instead of crowding into its last quarter.
+    const last = R.out.last, base = E.dayOf(R.start), span = Math.max(3, last + 3 - base), X = t => Math.max(0, Math.min(100, (t / DAY - base) / span * 100)).toFixed(2) + '%';
     const j = journey(), endX = X((last + 1) * DAY);
     const dots = R.out.sent.map(m => '<i class="rs-tl-dot ' + m.ch + (m.t <= R.clock ? ' done' : '') + (m.t <= j.t ? ' old' : '') + '" style="left:' + X(m.t) + '" title="' + h(keyName(m) + ', ' + E.fday(E.dayOf(m.t))) + '"></i>').join('');
     const drops = R.events.filter(e => e.type !== 'visit').map(e => '<i class="rs-tl-drop" style="left:' + X(e.t) + '" title="' + h(e.type === 'stop' ? 'Left at ' + STEP[e.step] : e.type) + '"></i>').join('');
     const visits = R.events.filter(e => e.type === 'visit').map(e => '<i class="rs-tl-visit" style="left:' + X(e.t) + '" title="Came back"></i>').join('');
-    const ticks = CHIPS.map(n => '<button type="button" class="rs-tl-tick' + (R.daysLeft === n ? ' on' : '') + '" style="left:' + X((last - n) * DAY) + '" data-rs-days="' + n + '" aria-pressed="' + (R.daysLeft === n) + '" aria-label="' + n + ' days left when ' + h(fname()) + ' leaves">' + n + '</button>').join('');
-    return '<div class="rs-tl"><div class="rs-tl-top"><b>Offer timeline</b><span>Days left when ' + h(fname()) + ' leaves</span></div>' +
-      '<div class="rs-tl-bar"><span class="rs-tl-line"></span><span class="rs-tl-after" style="left:' + endX + '"></span><span class="rs-tl-end" style="left:' + endX + '">Ends ' + E.fday(last) + '</span>' +
-      drops + visits + dots + '<i class="rs-tl-now" style="left:' + X(R.clock) + '"><span>Now</span></i></div><div class="rs-tl-ticks">' + ticks + '</div></div>';
+    const ticks = CHIPS.slice().reverse().map(n => '<button type="button" class="rs-tl-tick' + (R.daysLeft === n ? ' on' : '') + '" data-rs-days="' + n + '" aria-pressed="' + (R.daysLeft === n) + '" aria-label="' + n + ' days left when ' + h(fname()) + ' leaves">' + n + '</button>').join('');
+    return '<div class="rs-tl"><div class="rs-tl-top"><b>Offer timeline</b><span><i class="rs-k on"></i>arrived <i class="rs-k"></i>coming <i class="rs-k drop"></i>left</span></div>' +
+      '<div class="rs-tl-bar"><span class="rs-tl-line"></span><span class="rs-tl-start">Left ' + E.fday(base) + '</span><span class="rs-tl-after" style="left:' + endX + '"></span><span class="rs-tl-end" style="left:' + endX + '">Ends ' + E.fday(last) + '</span>' +
+      drops + visits + dots + '<i class="rs-tl-now" style="left:' + X(R.clock) + '"><span>Now</span></i></div><div class="rs-tl-ticks"><span>Days left</span>' + ticks + '</div></div>';
   }
   function panelHtml(w) {
     const pickBtns = PICKS.map(p => '<button type="button" class="rs-pick' + (R.pick === p[0] ? ' on' : '') + '" data-rs-pick="' + p[0] + '"><b>' + p[3] + '</b><span>' + CODE[p[0]] + '</span></button>').join('');

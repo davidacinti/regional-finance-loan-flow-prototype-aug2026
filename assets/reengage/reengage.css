@@ -163,20 +163,20 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 .rs-tl{padding:2px 14px 4px;margin-bottom:8px}
 .rs-tl-top{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#C9D6E8}
 .rs-tl-top b{color:#fff;font-size:11.5px}
-.rs-tl-bar{position:relative;height:30px}
-.rs-tl-line{position:absolute;left:0;right:0;top:19px;height:2px;background:#ffffff59;border-radius:2px}
-.rs-tl-after{position:absolute;right:0;top:14px;height:12px;background:repeating-linear-gradient(135deg,#ffffff1f 0 4px,transparent 4px 8px);border-left:2px solid #fff}
-.rs-tl-end{position:absolute;top:0;transform:translateX(-100%);padding-right:4px;font-size:10.5px;font-weight:700;white-space:nowrap}
-.rs-tl-dot{position:absolute;top:15px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:2px solid #fff;background:#0b1a33}
+.rs-tl-bar{position:relative;height:40px;margin:2px 4px 0}
+.rs-tl-line{position:absolute;left:0;right:0;top:15px;height:2px;background:#ffffff59;border-radius:2px}
+.rs-tl-after{position:absolute;right:0;top:10px;height:12px;background:repeating-linear-gradient(135deg,#ffffff1f 0 4px,transparent 4px 8px);border-left:2px solid #fff}
+.rs-tl-end{position:absolute;bottom:0;transform:translateX(-100%);padding-right:4px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.rs-tl-dot{position:absolute;top:11px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:2px solid #fff;background:#0b1a33}
 .rs-tl-dot.text{border-color:#34C759}.rs-tl-dot.email{border-color:#5AA9FF}.rs-tl-dot.call{border-color:#4CC38A}
 .rs-tl-dot.done.text{background:#34C759}.rs-tl-dot.done.email{background:#5AA9FF}.rs-tl-dot.done.call{background:#4CC38A}
 .rs-tl-dot.old{opacity:.45}
-.rs-tl-drop{position:absolute;top:11px;width:3px;height:18px;margin-left:-1px;background:#C79E33;border-radius:2px}
-.rs-tl-visit{position:absolute;top:13px;width:8px;height:8px;margin-left:-4px;transform:rotate(45deg);background:#C79E33}
-.rs-tl-now{position:absolute;top:4px;bottom:-2px;width:0;border-left:2px dashed #fff}
-.rs-tl-now span{position:absolute;top:-4px;left:3px;font-size:9.5px;font-weight:700;font-style:normal;text-transform:uppercase;letter-spacing:.05em}
-.rs-tl-ticks{position:relative;height:28px}
-.rs-tl-tick{position:absolute;top:2px;transform:translateX(-50%);min-width:26px;height:24px;padding:0 5px;border:1.5px solid #ffffff6b;border-radius:999px;background:transparent;color:#fff;font:700 11.5px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+.rs-tl-drop{position:absolute;top:7px;width:3px;height:18px;margin-left:-1px;background:#C79E33;border-radius:2px}
+.rs-tl-visit{position:absolute;top:9px;width:8px;height:8px;margin-left:-4px;transform:rotate(45deg);background:#C79E33}
+.rs-tl-now{position:absolute;top:0;bottom:14px;width:0;border-left:2px dashed #fff}
+.rs-tl-now span{position:absolute;top:-3px;left:3px;font-size:9.5px;font-weight:700;font-style:normal;text-transform:uppercase;letter-spacing:.05em}
+.rs-tl-ticks{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;color:#C9D6E8}.rs-tl-ticks span{margin-right:auto;font-weight:600}
+.rs-tl-tick{min-width:30px;height:24px;padding:0 5px;border:1.5px solid #ffffff6b;border-radius:999px;background:transparent;color:#fff;font:700 11.5px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
 .rs-tl-tick.on{background:#fff;border-color:#fff;color:#0D2240}
 .rs-tl-tick:hover{border-color:#fff}
 /* Affiliate contact rules box in the panel */
@@ -190,3 +190,5 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 .rs-contact th{font-weight:600;color:var(--dim);padding:2px}
 .rs-contact td{padding:3px 2px;border-top:1px solid var(--line)}
 .rs-contact em{font-style:normal;font-weight:700}.rs-contact em.y{color:#177245}.rs-contact em.n{color:#0D2240}.rs-contact em.u{color:#8A6D1E}
+.rs-tl-start{position:absolute;left:0;bottom:0;font-size:10.5px;color:#C9D6E8;white-space:nowrap}
+.rs-k{display:inline-block;width:8px;height:8px;margin:0 3px 0 6px;border-radius:50%;border:1.5px solid #C9D6E8;vertical-align:-1px}.rs-k.on{background:#C9D6E8}.rs-k.drop{width:3px;height:10px;border:0;border-radius:2px;background:#C79E33}
