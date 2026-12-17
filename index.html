@@ -287,28 +287,29 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   // The partner sends a selected offer of $12,500; the customer can still go up to $15,000 on the offer page.
   const PQ_AMOUNT = 12500;
   const CHANNELS = {
-    moneylion: { label: 'MoneyLion (Engine by MoneyLion)', short: 'MoneyLion', domain: 'moneylion.com', pages: ['even-financial-moneylion.html'] },
+    moneylion: { label: 'MoneyLion (Engine by MoneyLion)', short: 'MoneyLion', pick: 'MoneyLion (Even Financial / Engine)', domain: 'moneylion.com', pages: ['even-financial-moneylion.html'] },
     creditkarma: { label: 'Credit Karma', short: 'Credit Karma', domain: 'creditkarma.com', noPhone: true, pages: ['credit-karma.html'] },
     lendingtree: { label: 'LendingTree', short: 'LendingTree', domain: 'lendingtree.com', pages: ['lendingtree-v2.html'] },
     nerdwallet: { label: 'NerdWallet', short: 'NerdWallet', domain: 'nerdwallet.com', pages: ['nerdwallet.html'] },
-    amone: { label: 'AmONE (QuinStreet)', short: 'AmONE', domain: 'amone.com', pages: ['amone.html'] },
-    chatgpt: { label: 'ChatGPT (prototype, not in production)', short: 'ChatGPT', domain: 'chatgpt.com', concept: true, pages: ['ai-chat-1-ask.html', 'ai-chat-2-form.html', 'ai-chat-3-offers.html'] },
-    direct: { label: 'Regional email or text (no affiliate)', short: 'Regional', pages: [] },
+    amone: { label: 'AmONE (QuinStreet)', short: 'AmONE', pick: 'QuinStreet (AmONE)', domain: 'amone.com', pages: ['amone.html'] },
+    chatgpt: { label: 'ChatGPT (prototype, not in production)', short: 'ChatGPT', domain: 'chatgpt.com', concept: true, hide: true, pages: ['ai-chat-1-ask.html', 'ai-chat-2-form.html', 'ai-chat-3-offers.html'] },
+    direct: { label: 'Regional email or text (no affiliate)', short: 'Regional', hide: true, pages: [] },
   };
   // Frames load fresh on every page load: a browser must never show an old copy of a landing or partner page.
+  const PICK = Object.keys(CHANNELS).filter(k => !CHANNELS[k].hide), pickName = k => CHANNELS[k].pick || CHANNELS[k].short;
   const FRESH = '?t=' + Date.now();
   const CH_KEY ='rf-v1-prequal-channel';
   let channel = 'moneylion';
   let used = false;
-  try { const v = localStorage.getItem(CH_KEY); if (CHANNELS[v]) { channel = v; used = true; } } catch (e) {}
+  try { const v = localStorage.getItem(CH_KEY); if (CHANNELS[v] && !CHANNELS[v].hide) { channel = v; used = true; } } catch (e) {}
   function setChannel(k){ if (!CHANNELS[k]) return; channel = k; used = true; try { localStorage.setItem(CH_KEY, k); } catch (e) {} }
   // Step 2 of the scenario builder: which partner the known prequal customer came from. One line each on what's different.
   const PARTNER_NOTE = { creditkarma: 'Sends no phone number, so the landing asks for one', chatgpt: 'Concept, not in production', direct: 'No partner page, starts on Regional’s landing' };
   function partnerStep(){
     const body = app.querySelector('.body'); if (!body) return;
     body.innerHTML = '<button type="button" class="pq-back" data-pq-back>‹ All demo flows</button><h1 class="title">Where does the customer start?</h1><p class="sub">Pick the partner whose pre-qualified offer they tapped.</p>' +
-      '<div class="pq-partners">' + Object.keys(CHANNELS).map(k => { const c = CHANNELS[k], note = PARTNER_NOTE[k] || c.domain;
-        return '<button type="button" class="pq-partner' + (used && k === channel ? ' is-last' : '') + '" data-partner="' + k + '"><span class="pq-p-name">' + (k === 'direct' ? 'Regional email or text' : c.short) + (used && k === channel ? '<em>Last used</em>' : '') + '</span><span class="pq-p-note">' + note + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'; }).join('') + '</div>';
+      '<div class="pq-partners">' + PICK.map(k => { const c = CHANNELS[k], note = PARTNER_NOTE[k] || c.domain;
+        return '<button type="button" class="pq-partner' + (used && k === channel ? ' is-last' : '') + '" data-partner="' + k + '"><span class="pq-p-name">' + pickName(k) + (used && k === channel ? '<em>Last used</em>' : '') + '</span><span class="pq-p-note">' + note + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'; }).join('') + '</div>';
     body.querySelector('[data-pq-back]').onclick = () => render();
     body.querySelectorAll('[data-partner]').forEach(b => b.onclick = () => { setChannel(b.dataset.partner); start('prequal'); });
     scrollTo(0, 0);
@@ -567,7 +568,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     const c = RF_CONTACT[ch] || RF_CONTACT.direct, flag = c.flag === 'always' || (c.flag === 'some' && !!window.rfRestrict);
     return { ch: ch, flag: flag, rule: c, may: c.never ? NONE : flag ? RF_CONTACT.restricted : c.open };
   };
-  window.rfChannelNames = () => Object.keys(CHANNELS).map(k => [k, CHANNELS[k].short]);
+  window.rfChannelNames = () => PICK.map(k => [k, pickName(k)]);
   window.rfSetChannel = k => setChannel(k);
   function landingPage(){
     // Credit Karma sends no number, so every design opens on the new-number block.
@@ -613,7 +614,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     const chips = (attr, keys, label) => keys.map(k => '<button type="button" class="pq-chip" ' + attr + '="' + k + '" aria-pressed="false">' + label(k) + '</button>').join('');
     grp.insertAdjacentHTML('beforebegin', '<div class="pq-block"><button type="button" class="pq-flow" data-pq-panel>Known Customer Prequal</button>' +
       '<div class="pq-sub" hidden><span class="pq-sub-label" id="pqStartsLbl">Starts from</span><div class="pq-chips" role="group" aria-labelledby="pqStartsLbl">' +
-      chips('data-pq-partner', Object.keys(CHANNELS), k => k === 'direct' ? 'Regional email/text' : CHANNELS[k].short) + '</div>' +
+      chips('data-pq-partner', PICK, pickName) + '</div>' +
       '<span class="pq-sub-label" id="pqRestrictLbl">Restrict contact flag</span><p class="pq-flag" data-pq-flag></p><div class="pq-chips" role="group" aria-labelledby="pqRestrictLbl" data-pq-flag-pick>' +
       chips('data-pq-restrict', ['off', 'on'], k => k === 'on' ? 'Flag on' : 'Flag off') + '</div></div></div>');
     const closeOnPhone = () => { if (matchMedia('(max-width:720px)').matches) { panel.classList.remove('open'); const f = panel.querySelector('.flow-fab'); if (f) f.setAttribute('aria-expanded', 'false'); } };
