@@ -330,8 +330,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     document.querySelectorAll('[data-pq-panel]').forEach(b => b.classList.toggle('active', !!S.pq));
     document.querySelectorAll('.pq-sub').forEach(s => s.hidden = !S.pq);
     document.querySelectorAll('[data-pq-partner]').forEach(b => b.setAttribute('aria-pressed', String(!!S.pq && b.dataset.pqPartner === S.channel)));
-    document.querySelectorAll('[data-pq-land]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pqLand === landDesign)));
-    document.querySelectorAll('[data-pq-lookup]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.pqLookup === 'none') === pqNoMatch)));
+    document.querySelectorAll('[data-pq-restrict]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.pqRestrict === 'on') === !!window.rfRestrict)));
+    // The flag comes from the affiliate. Only QuinStreet (AmONE) varies, so only it gets the switch.
+    const ct = window.rfContact && window.rfContact(S.pq ? S.channel : channel), M = { yes: 'yes', no: 'no', unconfirmed: 'not confirmed' };
+    document.querySelectorAll('[data-pq-flag]').forEach(p => { if (ct) p.innerHTML = '<b>' + (ct.flag ? 'On' : 'Off') + '.</b> ' + ct.rule.why + '.<br>Before ' + 'they accept Regional\u2019s terms: email ' + M[ct.may.email] + ', text ' + M[ct.may.text] + ', AI call ' + M[ct.may.ai] + ', agent call ' + M[ct.may.human] + '.'; });
+    document.querySelectorAll('[data-pq-flag-pick]').forEach(d => d.hidden = !ct || ct.rule.flag !== 'some');
   };
   // SAMPLE DATES (Nov 18 2026), every flow and design: the offer footnote's "[Apply Date]", "Your approval expires on …"
   // and the first payment date were fixed strings that had gone stale (or were never filled in). They now follow
@@ -537,7 +540,35 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     '.phone .rv-actions .btn-main:disabled{opacity:.45;cursor:default}' +
     '</style>');
   document.head.insertAdjacentHTML('beforeend', '<style>.phone.design-v4 .title .pq-otp-num{display:inline-block;margin-top:6px;font-size:22px;font-weight:700;letter-spacing:0;line-height:1.3}.phone.design-v4 .pq-ssn-note{display:flex;align-items:center;gap:6px;margin:8px 28px 0 0;color:#6a6a6a;font-size:11px;line-height:1.35;text-align:left}.phone.design-v4 .pq-ssn-empty{color:#8d8d8d!important}.phone.design-v4 .btn-main:disabled{opacity:.45;cursor:default}</style>');
-  try { const v = localStorage.getItem(LD_KEY); if (LANDINGS[v]) landDesign = v; } catch (e) {}
+  // Dec 17 2026: the team went with “Let’s keep going”. The demo panel no longer offers the other landings, so a design
+  // picked earlier in this browser is ignored and every run opens on landing-keep.html.
+  try { localStorage.removeItem(LD_KEY); } catch (e) {}
+  // LEAD CONTACT RULES (Dec 17 2026), from the knowledge nugget lead-contact-rules.md (Dec 7 2026: Legal's May 2026
+  // assessment plus marketing's restrict-contact rule). They apply before the customer accepts Regional's terms, which in
+  // this prototype means a drop-off on the affiliate offer or the prequal landing (Lane D). After that, every channel is open.
+  // The affiliate sets the restrict contact flag: Engine/MoneyLion on every lead, Credit Karma's API by Regional's default,
+  // QuinStreet (AmONE) on about 8.5% of leads (the demo panel's only switch, or ?restrict=1), the rest never.
+  // Values: 'yes', 'no', 'unconfirmed' (not sent in the simulator). ai = automated voice (Decagon), human = a Regional agent.
+  const ALL = { human: 'yes', ai: 'yes', text: 'yes', email: 'yes' }, NONE = { human: 'no', ai: 'no', text: 'no', email: 'no' };
+  const OWN = { human: 'yes', ai: 'unconfirmed', text: 'unconfirmed', email: 'yes' };
+  window.RF_CONTACT = {
+    restricted: { human: 'no', ai: 'no', text: 'no', email: 'yes' },
+    moneylion: { flag: 'always', why: 'Engine sends the flag on every lead', open: ALL },
+    creditkarma: { flag: 'always', why: 'Credit Karma allows no contact until the customer accepts Regional\u2019s terms', open: NONE, never: true },
+    lendingtree: { flag: 'never', why: 'LendingTree sends no flag. Regional returned an offer, so it may contact the lead', open: ALL },
+    nerdwallet: { flag: 'never', why: 'NerdWallet sends no flag. Its disclosure doesn\u2019t mention texts', open: { human: 'yes', ai: 'yes', text: 'unconfirmed', email: 'yes' } },
+    amone: { flag: 'some', why: 'QuinStreet sends the flag on about 8.5% of leads', open: ALL },
+    chatgpt: { flag: 'never', why: 'Concept partner, treated like Regional\u2019s own website', open: OWN },
+    direct: { flag: 'never', why: 'Regional\u2019s own channel, treated like Regional\u2019s own website', open: OWN },
+  };
+  window.rfRestrict = /[?&]restrict=1\b/.test(location.search);
+  // What Regional may send this affiliate's lead before they accept Regional's terms.
+  window.rfContact = function (ch) {
+    const c = RF_CONTACT[ch] || RF_CONTACT.direct, flag = c.flag === 'always' || (c.flag === 'some' && !!window.rfRestrict);
+    return { ch: ch, flag: flag, rule: c, may: c.never ? NONE : flag ? RF_CONTACT.restricted : c.open };
+  };
+  window.rfChannelNames = () => Object.keys(CHANNELS).map(k => [k, CHANNELS[k].short]);
+  window.rfSetChannel = k => setChannel(k);
   function landingPage(){
     // Credit Karma sends no number, so every design opens on the new-number block.
     const ck = S.pq === 'b';
@@ -583,18 +614,16 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     grp.insertAdjacentHTML('beforebegin', '<div class="pq-block"><button type="button" class="pq-flow" data-pq-panel>Known Customer Prequal</button>' +
       '<div class="pq-sub" hidden><span class="pq-sub-label" id="pqStartsLbl">Starts from</span><div class="pq-chips" role="group" aria-labelledby="pqStartsLbl">' +
       chips('data-pq-partner', Object.keys(CHANNELS), k => k === 'direct' ? 'Regional email/text' : CHANNELS[k].short) + '</div>' +
-      '<span class="pq-sub-label" id="pqLandLbl">Landing design</span><div class="pq-chips" role="group" aria-labelledby="pqLandLbl">' +
-      chips('data-pq-land', Object.keys(LANDINGS), k => LANDINGS[k]) + '</div>' +
-      '<span class="pq-sub-label" id="pqLookupLbl">Lookup (Update or no number)</span><div class="pq-chips" role="group" aria-labelledby="pqLookupLbl">' +
-      chips('data-pq-lookup', ['found', 'none'], k => k === 'none' ? 'No match (3 tries)' : 'Finds the application') + '</div></div></div>');
+      '<span class="pq-sub-label" id="pqRestrictLbl">Restrict contact flag</span><p class="pq-flag" data-pq-flag></p><div class="pq-chips" role="group" aria-labelledby="pqRestrictLbl" data-pq-flag-pick>' +
+      chips('data-pq-restrict', ['off', 'on'], k => k === 'on' ? 'Flag on' : 'Flag off') + '</div></div></div>');
     const closeOnPhone = () => { if (matchMedia('(max-width:720px)').matches) { panel.classList.remove('open'); const f = panel.querySelector('.flow-fab'); if (f) f.setAttribute('aria-expanded', 'false'); } };
     panel.querySelector('[data-pq-panel]').onclick = () => { if (!S.pq) { start('prequal'); closeOnPhone(); } };
     panel.querySelectorAll('[data-pq-partner]').forEach(b => b.onclick = () => { setChannel(b.dataset.pqPartner); start('prequal'); closeOnPhone(); });
-    panel.querySelectorAll('[data-pq-land]').forEach(b => b.onclick = () => { setLanding(b.dataset.pqLand); closeOnPhone(); });
-    panel.querySelectorAll('[data-pq-lookup]').forEach(b => b.onclick = () => { pqNoMatch = b.dataset.pqLookup === 'none'; go('prequalLanding', false); closeOnPhone(); });
+    panel.querySelectorAll('[data-pq-restrict]').forEach(b => b.onclick = () => { window.rfRestrict = b.dataset.pqRestrict === 'on'; syncControls(); render(false); });
     syncControls();
   }
   document.head.insertAdjacentHTML('beforeend', '<style>.pq-block{margin:0 0 4px}.pq-sub{margin:2px 0 8px;padding:12px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:rgba(255,255,255,.06)}.pq-sub[hidden]{display:none!important}' +
+    '.pq-flag{margin:0 0 8px;color:#dfe7f1;font-size:12.5px;line-height:1.45}.panel .pq-chips[hidden]{display:none!important}' +
     '.pq-sub-label{display:block;margin:0 0 6px;color:#b9c8db;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.pq-sub-label+.pq-chips{margin-bottom:12px}.pq-chips:last-child{margin-bottom:0}' +
     '.panel .pq-chips{display:flex!important;flex-wrap:wrap;flex-direction:row!important;gap:6px!important}' +
     '.panel .pq-sub .pq-chip{display:inline-flex!important;align-items:center;width:auto!important;min-height:32px;margin:0!important;padding:5px 11px!important;border:1px solid #547094!important;border-radius:9999px!important;background:transparent!important;color:#fff!important;font-size:13px!important;line-height:1.2;text-align:center}' +

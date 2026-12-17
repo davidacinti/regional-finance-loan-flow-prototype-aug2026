@@ -16,10 +16,10 @@
   const RANK = { LD: 0, P1: 1, DS03: 2, DS04: 3 };
   // One-tap drop-offs: the flow to start and the pages to walk through before leaving.
   const PICKS = [['LD', 'prequal', ['prequalLanding'], 'Affiliate offer'], ['P1', 'known', ['offer'], 'Offer page'], ['DS03', 'known', ['offer', 'bankIntro'], 'Bank link'], ['DS04', 'known', ['offer', 'bankIntro', 'bankSuccess', 'credit'], 'Credit check']];
-  const DAYS = [[30, '30'], [25, '25 · typical'], [14, '14'], [10, '10 · short runway'], [5, '5'], [2, '2 · last chance']];
+  const CHIPS = [2, 5, 10, 14, 25, 30];
   const TIMES = [['09:30', 'Morning'], ['14:10', 'Afternoon'], ['19:45', 'Evening'], ['22:30', 'Late night']];
   const KEYNAME = { T1: 'Text 1', T2: 'Text 2', T3: 'Text 3', T4: 'Text 4', T5: 'Text 5', E1: 'Email 1', E2: 'Email 2', E3: 'Email 3', CALL: 'Decagon AI call', SURVEY: 'Survey email' };
-  const keyName = m => (KEYNAME[m.key] || m.key) + (m.short ? ' (short)' : '');
+  const keyName = m => (m.human ? 'Agent call' : (KEYNAME[m.key] || m.key)) + (m.short ? ' (short)' : '');
   const fdt = t => E.fwd(E.dayOf(t)) + ', ' + E.fday(E.dayOf(t)) + ' · ' + E.ftime(t);
   const today = () => { const d = new Date(); return E.dnum(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); };
   const fname = () => (S.customer && S.customer.firstName) || 'Jordan';
@@ -33,14 +33,38 @@
       start: null, clock: null, prev: null, events: [], away: false, view: null, out: null };
   }
   const source = () => S.pq ? 'affiliate' : 'mailer';
+  // Lead contact rules (index.html RF_CONTACT, from the lead-contact-rules nugget): for an affiliate customer who leaves
+  // before accepting Regional's terms (the Affiliate offer journey, Lane D), the affiliate decides which channels may go.
+  const contact = () => S.pq && typeof window.rfContact === 'function' ? window.rfContact(S.channel) : null;
+  const contactKey = () => { const c = contact(); return c ? c.ch + ':' + c.flag : ''; };
+  const chName = k => ((window.rfChannelNames ? window.rfChannelNames() : []).find(x => x[0] === k) || [k, k])[1];
+  function allowed(c) {
+    if (!c) return 'every channel';
+    const M = c.may, a = [];
+    if (M.text === 'yes') a.push('texts'); if (M.email === 'yes') a.push('emails');
+    if (M.ai === 'yes') a.push('Decagon AI calls'); else if (M.human === 'yes') a.push('agent calls');
+    return a.length === 3 ? 'every channel' : !a.length ? 'no reach-outs' : a.length === 1 ? a[0] + ' only' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  }
   function compute() {
     if (R.start == null) { R.out = null; return; }
     const d0 = E.dayOf(R.start);
     const sc = { source: source(), endDateIsLastDay: R.endOk, rules: R.rules, events: R.events.map(e => ({ type: e.type, step: e.step, t: e.t })) };
-    if (sc.source === 'affiliate') { sc.offerDate = E.dstr(d0); sc.windowDays = 30; } else sc.endDate = E.dstr(d0 + R.daysLeft + (R.endOk ? 0 : 1));
+    const end = d0 + R.daysLeft + (R.endOk ? 0 : 1);
+    if (sc.source === 'affiliate') { sc.offerDate = E.dstr(end - 30); sc.windowDays = 30; } else sc.endDate = E.dstr(end);
     E.SAMPLE.FirstName = fname();
     if (typeof money === 'function') E.SAMPLE.OfferAmount = money(S.pq ? S.amount : 15000).replace(/\.00$/, '');
-    R.out = E.run(sc);
+    R.out = E.run(sc); R.ckey = contactKey();
+    const c = contact();
+    if (c) {
+      const M = c.may, keep = [];
+      R.out.sent.forEach(m => {
+        if (m.step !== 'LD') { keep.push(m); return; }
+        const ok = m.ch === 'text' ? M.text : m.ch === 'email' ? M.email : M.ai === 'yes' ? 'yes' : M.human === 'yes' ? 'human' : M.ai;
+        if (ok === 'yes' || ok === 'human') { if (ok === 'human') m.human = true; keep.push(m); return; }
+        R.out.skipped.push(Object.assign({}, m, { at: m.t, rule: 'Lead contact rules', why: (ok === 'unconfirmed' ? 'Not confirmed for ' : 'Not allowed for ') + chName(c.ch) + ' leads before they accept Regional’s terms' + (c.flag ? ' (restrict contact flag)' : '') }));
+      });
+      R.out.sent = keep;
+    }
   }
   const sent = () => R.out ? R.out.sent.filter(m => m.t <= R.clock) : [];
   const later = () => R.out ? R.out.sent.filter(m => m.t > R.clock) : [];
@@ -48,6 +72,16 @@
   const lastStop = () => R.events.filter(e => e.type === 'stop').slice(-1)[0];
   const stopped = () => R.events.find(e => ['booked', 'optout'].includes(e.type));
   const ended = () => R.out && E.dayOf(R.clock) > R.out.last;
+  function journey() {
+    const ps = R.out ? R.out.log.filter(e => e.type === 'stop' && /Cadence /.test(e.note)) : [];
+    const j = ps[ps.length - 1];
+    return j ? { t: j.t, step: j.step, n: ps.length } : { t: R.start, step: (lastStop() || {}).step, n: 1 };
+  }
+  // Contact rules that changed a message's timing, in a few words.
+  const hold = m => { const mv = (m.moves || []).slice(-1)[0] || ''; return /rule 7/.test(mv) ? 'held for quiet hours' : /rule 8/.test(mv) ? mv.replace(' (rule 8)', '').replace('Moved', 'moved') : m.exception ? 'second ' + m.ch + ' today: it answers the customer' : ''; };
+  const after = (t, t0) => { const dd = E.dayOf(t) - E.dayOf(t0), mn = t - t0; return dd > 0 ? pl(dd, 'day') + ' after leaving' : mn < 60 ? mn + ' min after leaving' : pl(Math.round(mn / 60), 'hr') + ' after leaving'; };
+  const when = t => { const dd = E.dayOf(t) - E.dayOf(R.clock); return (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : E.fwd(E.dayOf(t)) + ', ' + E.fday(E.dayOf(t))) + ' at ' + E.ftime(t); };
+  const left = dl => dl > 1 ? dl + ' days left on the offer' : dl === 1 ? '1 day left on the offer' : dl === 0 ? 'last day of the offer' : 'the offer has ended';
 
   // Where is the customer, and can they drop off here?
   function here() {
@@ -83,6 +117,13 @@
     dropOff();
   }
   function replay() { if (R.pick) quick(R.pick); else { compute(); paint(); } }
+  // New days left: with one drop-off so far, start that journey over; later, keep what the customer did.
+  function setDays(n) {
+    stopPlay(); R.daysLeft = n;
+    if (R.start == null) { paint(); return; }
+    if (R.events.length === 1) { R.clock = R.prev = R.start; R.view = null; }
+    compute(); paint();
+  }
   function leave() { if (R.start == null) return; R.away = true; R.view = null; R.prev = R.clock; paint(); top(); }
   function optOut() { if (R.start == null || stopped()) return; stopPlay(); R.events.push({ type: 'optout', t: R.clock }); compute(); paint(); }
   function advance(to) { if (to <= R.clock) return; if (!R.away) { R.away = true; } R.prev = R.clock; R.clock = to; R.view = null; paint(); }
@@ -151,15 +192,16 @@
   const lock = document.createElement('div'); lock.className = 'rs-lock'; lock.hidden = true; if (phoneEl) phoneEl.appendChild(lock);
 
   function paint() {
+    if (docked()) R.open = true;
+    if (R.start != null && R.ckey !== contactKey()) compute();
     document.body.classList.toggle('rs-docked', docked());
     document.body.classList.toggle('rs-open', !!R.open);
     if (phoneEl) phoneEl.classList.toggle('rs-away', !!R.away);
     document.body.classList.toggle('rs-is-away', !!R.away);
     const w = here(), canLeave = !w.ok && R.start != null && !R.away;
-    fab.innerHTML = (R.away ? '' : w.ok ? '<button type="button" class="rs-fab-drop" data-rs-drop><i class="bi bi-box-arrow-left" aria-hidden="true"></i> Drop off here</button>'
-      : canLeave ? '<button type="button" class="rs-fab-drop" data-rs-leave><i class="bi bi-phone" aria-hidden="true"></i> Close the app</button>' : '') +
-      '<button type="button" class="rs-fab-toggle" data-rs-toggle aria-expanded="' + !!R.open + '"><i class="bi bi-broadcast" aria-hidden="true"></i> Re-engagement</button>';
-    panelEl.innerHTML = panelHtml(w, canLeave);
+    fab.innerHTML = R.away ? '' : w.ok ? '<button type="button" class="rs-fab-drop" data-rs-drop><i class="bi bi-box-arrow-left" aria-hidden="true"></i><span>Drop off here<small>' + (R.start == null && w.step === 'LD' && contact() ? 'Starts the Affiliate offer journey: ' + allowed(contact()) : R.out && !ended() && RANK[journey().step] >= RANK[w.step] ? 'The ' + STEP[journey().step] + ' journey keeps going' : 'Starts the ' + STEP[w.step] + ' journey') + '</small></span></button>'
+      : canLeave ? '<button type="button" class="rs-fab-drop" data-rs-leave><i class="bi bi-phone" aria-hidden="true"></i><span>Close the app<small>Back to the phone</small></span></button>' : '';
+    panelEl.innerHTML = panelHtml(w);
     lock.hidden = !R.away;
     if (R.away) lock.innerHTML = lockHtml();
     wireUi();
@@ -173,23 +215,48 @@
       '<button type="button" data-rs-next' + (nxt && !timer ? '' : ' disabled') + '>Next <i class="bi bi-chevron-right" aria-hidden="true"></i></button>' +
       '<button type="button" data-rs-day' + dis + (timer ? ' disabled' : '') + '>+1 day</button></div>';
   }
-  function panelHtml(w, canLeave) {
+  // Which channels the Affiliate offer journey may use: set by the affiliate (lead-contact-rules nugget, Dec 7 2026).
+  function contactHtml() {
+    if (typeof window.rfContact !== 'function') return '';
+    const k = S.pq ? S.channel : (localStorage.getItem('rf-v1-prequal-channel') || 'moneylion'), c = window.rfContact(k), M = { yes: '<em class="y">Yes</em>', no: '<em class="n">No</em>', unconfirmed: '<em class="u">Not confirmed</em>' };
+    const opts = (window.rfChannelNames ? window.rfChannelNames() : []).map(x => '<option value="' + x[0] + '"' + (x[0] === k ? ' selected' : '') + '>' + h(x[0] === 'direct' ? 'Regional email or text' : x[1]) + '</option>').join('');
+    return '<div class="rs-contact"><label><span>Affiliate (Affiliate offer drop-off)</span><select data-rs-aff>' + opts + '</select></label>' +
+      '<p><b>Restrict contact flag: ' + (c.flag ? 'on' : 'off') + '.</b> ' + h(c.rule.why) + '.</p>' +
+      (c.rule.flag === 'some' ? '<label class="rs-check"><input type="checkbox" data-rs-flag' + (c.flag ? ' checked' : '') + '> This lead has the flag</label>' : '') +
+      '<table><caption>Before ' + h(fname()) + ' accepts Regional’s terms</caption><tr><th>Text</th><th>Email</th><th>Decagon call</th><th>Agent call</th></tr><tr><td>' + M[c.may.text] + '</td><td>' + M[c.may.email] + '</td><td>' + M[c.may.ai] + '</td><td>' + M[c.may.human] + '</td></tr></table>' +
+      '<p class="rs-dim">Once ' + h(fname()) + ' requests the text code on the landing, every channel is open. So only the Affiliate offer journey follows this table. Not confirmed means the simulator doesn’t send it.</p></div>';
+  }
+  function chipsHtml(dark) {
+    return '<div class="rs-chips' + (dark ? ' dark' : '') + '" role="group" aria-label="Days left on the offer when ' + h(fname()) + ' first leaves"><span>Offer ends in</span>' +
+      CHIPS.map(n => '<button type="button" data-rs-days="' + n + '" aria-pressed="' + (R.daysLeft === n) + '"' + (R.daysLeft === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '<span>days</span></div>';
+  }
+  // The dock's offer timeline: the last 30 days of the offer, then 3 days after it ends (the survey). The numbers under the
+  // line pick how many days were left when the customer first leaves. Dots are this offer's messages (filled = arrived).
+  function timelineHtml() {
+    const last = R.out.last, base = last - 30, X = t => Math.max(0, Math.min(100, (t / DAY - base) / 33 * 100)).toFixed(2) + '%';
+    const j = journey(), endX = X((last + 1) * DAY);
+    const dots = R.out.sent.map(m => '<i class="rs-tl-dot ' + m.ch + (m.t <= R.clock ? ' done' : '') + (m.t <= j.t ? ' old' : '') + '" style="left:' + X(m.t) + '" title="' + h(keyName(m) + ', ' + E.fday(E.dayOf(m.t))) + '"></i>').join('');
+    const drops = R.events.filter(e => e.type !== 'visit').map(e => '<i class="rs-tl-drop" style="left:' + X(e.t) + '" title="' + h(e.type === 'stop' ? 'Left at ' + STEP[e.step] : e.type) + '"></i>').join('');
+    const visits = R.events.filter(e => e.type === 'visit').map(e => '<i class="rs-tl-visit" style="left:' + X(e.t) + '" title="Came back"></i>').join('');
+    const ticks = CHIPS.map(n => '<button type="button" class="rs-tl-tick' + (R.daysLeft === n ? ' on' : '') + '" style="left:' + X((last - n) * DAY) + '" data-rs-days="' + n + '" aria-pressed="' + (R.daysLeft === n) + '" aria-label="' + n + ' days left when ' + h(fname()) + ' leaves">' + n + '</button>').join('');
+    return '<div class="rs-tl"><div class="rs-tl-top"><b>Offer timeline</b><span>Days left when ' + h(fname()) + ' leaves</span></div>' +
+      '<div class="rs-tl-bar"><span class="rs-tl-line"></span><span class="rs-tl-after" style="left:' + endX + '"></span><span class="rs-tl-end" style="left:' + endX + '">Ends ' + E.fday(last) + '</span>' +
+      drops + visits + dots + '<i class="rs-tl-now" style="left:' + X(R.clock) + '"><span>Now</span></i></div><div class="rs-tl-ticks">' + ticks + '</div></div>';
+  }
+  function panelHtml(w) {
     const pickBtns = PICKS.map(p => '<button type="button" class="rs-pick' + (R.pick === p[0] ? ' on' : '') + '" data-rs-pick="' + p[0] + '"><b>' + p[3] + '</b><span>' + CODE[p[0]] + '</span></button>').join('');
     const sel = (attr, opts, val) => '<select ' + attr + '>' + opts.map(o => '<option value="' + o[0] + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
-    const affiliate = R.start != null ? source() === 'affiliate' : R.pick === 'LD';
-    let html = '<header class="rs-head"><div><span class="rs-eyebrow">V1 journey · board rules of Dec 17</span><h2>Re-engagement simulator</h2></div><button type="button" class="rs-x" data-rs-toggle aria-label="Close">×</button></header>' +
+    let html = '<header class="rs-head"><div><span class="rs-eyebrow">V1 journey · board rules of Dec 17</span><h2>Re-engagement simulator</h2></div>' + (docked() ? '' : '<button type="button" class="rs-x" data-rs-toggle aria-label="Close">×</button>') + '</header>' +
       '<section class="rs-sec"><h3 class="rs-h">1 · Where does ' + h(fname()) + ' drop off?</h3><div class="rs-picks">' + pickBtns + '</div>' +
-      '<div class="rs-opts"><label><span>Days left on the offer</span>' + (affiliate ? '<em class="rs-fixed">30 · affiliate window</em>' : sel('data-rs-days', DAYS, R.daysLeft)) + '</label><label><span>Time of day</span>' + sel('data-rs-at', TIMES, R.at) + '</label></div>' +
-      '<p class="rs-hint">Or go through the app and tap <b>Drop off here</b> on any step.' + (w.ok || R.away || !w.why ? '' : ' ' + h(w.why)) + '</p>' +
-      (!R.away && w.ok && R.start != null ? '<button type="button" class="rs-drop" data-rs-drop><i class="bi bi-box-arrow-left" aria-hidden="true"></i> Drop off here: ' + STEP[w.step] + '</button>' : '') +
-      (canLeave ? '<button type="button" class="rs-link" data-rs-leave>Close the app without dropping off</button>' : '') + '</section>';
+      '<div class="rs-opts">' + chipsHtml(false) + '<label><span>Time of day</span>' + sel('data-rs-at', TIMES, R.at) + '</label>' +
+      '</div>' + contactHtml() +
+      '<p class="rs-hint">Or go through the app and tap <b>Drop off here</b> on any step where Regional can contact ' + h(fname()) + '. Each step forward starts a new journey and cancels the old one.' + (w.ok || R.away || !w.why ? '' : ' ' + h(w.why)) + '</p></section>';
     if (R.start == null) return html + rulesHtml();
     const dl = R.out.last - E.dayOf(R.clock), all = { text: 0, email: 0, call: 0 };
     R.out.sent.forEach(m => all[m.ch]++);
     const first = E.dayOf(R.start), lastMsg = R.out.sent.length ? E.dayOf(R.out.sent[R.out.sent.length - 1].t) : first;
-    html += '<section class="rs-sec"><h3 class="rs-h">2 · Play it</h3><div class="rs-now"><div><span>Now</span><b>' + fdt(R.clock) + '</b></div><div><span>Offer</span><b>' + (dl < 0 ? 'Ended ' + E.fday(R.out.last) : dl + (dl === 1 ? ' day left' : ' days left')) + '</b></div></div>' +
-      controls(false) +
-      '<p class="rs-sum">' + (stopped() ? h(fname()) + ' ' + (stopped().type === 'booked' ? 'booked the loan' : 'replied STOP') + ', so messages stopped. In all: ' : ended() ? 'In all, ' + h(fname()) + ' got ' : 'If ' + h(fname()) + ' does nothing from here: ') + '<b>' + pl(all.text, 'text') + ', ' + pl(all.email, 'email') + ' and ' + pl(all.call, 'Decagon call') + '</b> over ' + (lastMsg - first + 1) + ' days.</p>' +
+    html += '<section class="rs-sec"><h3 class="rs-h">2 · Play it on the phone</h3><div class="rs-now"><div><span>Now</span><b>' + fdt(R.clock) + '</b></div><div><span>Offer</span><b>' + (dl < 0 ? 'Ended ' + E.fday(R.out.last) : dl + (dl === 1 ? ' day left' : ' days left')) + '</b></div></div>' +
+      '<p class="rs-sum">' + ((stopped() ? h(fname()) + ' ' + (stopped().type === 'booked' ? 'booked the loan' : 'replied STOP') + ', so messages stopped. In all: ' : ended() ? 'In all, ' + h(fname()) + ' got ' : 'If ' + h(fname()) + ' does nothing from here: ') + '<b>' + pl(all.text, 'text') + ', ' + pl(all.email, 'email') + ' and ' + pl(all.call, 'Decagon call') + '</b> over ' + (lastMsg - first + 1) + ' days.</p>') +
       (!stopped() ? '<button type="button" class="rs-link" data-rs-optout>Customer replies STOP</button>' : '') + '</section>';
     return html + '<section class="rs-sec"><div class="rs-h-row"><h3 class="rs-h">3 · Day by day</h3><label class="rs-mini"><input type="checkbox" data-rs-details' + (R.details ? ' checked' : '') + '> Show the rules</label></div>' + daysHtml() + '<p class="rs-hint">Tap a message to see it on the phone.</p></section>' + rulesHtml();
   }
@@ -205,7 +272,7 @@
     for (const it of items) {
       const d = E.dayOf(it.t);
       if (d !== day) { day = d; const dl = R.out.last - d, hol = E.holidayName(d); out.push('<li class="rs-dh' + (d > E.dayOf(R.clock) ? ' fut' : '') + '"><b>' + E.fwd(d) + ', ' + E.fday(d) + '</b><span>' + (hol ? hol + ' · ' : '') + (dl > 0 ? dl + ' days left' : dl === 0 ? 'Last day of the offer' : 'Offer ended') + '</span></li>'); }
-      if (it.ev) { const e = it.ev; out.push('<li class="rs-it ev"><i class="bi ' + (e.type === 'stop' ? 'bi-box-arrow-left' : e.type === 'visit' ? 'bi-arrow-return-right' : e.type === 'booked' ? 'bi-check-circle' : 'bi-slash-circle') + '"></i><span class="rs-tm">' + E.ftime(e.t) + '</span><span class="rs-tx"><b>' + (e.type === 'stop' ? 'Drops off at ' + STEP[e.step] : e.type === 'visit' ? 'Taps a link and comes back' : e.type === 'booked' ? 'Books the loan' : 'Replies STOP') + '</b>' + (R.details ? '<small>' + h(e.note) + '</small>' : '') + '</span></li>'); continue; }
+      if (it.ev) { const e = it.ev; out.push('<li class="rs-it ev"><i class="bi ' + (e.type === 'stop' ? 'bi-box-arrow-left' : e.type === 'visit' ? 'bi-arrow-return-right' : e.type === 'booked' ? 'bi-check-circle' : 'bi-slash-circle') + '"></i><span class="rs-tm">' + E.ftime(e.t) + '</span><span class="rs-tx"><b>' + (e.type === 'stop' ? 'Drops off at ' + STEP[e.step] + (/Rule 1 · progress/.test(e.note) ? ' · new journey' : '') : e.type === 'visit' ? 'Taps a link and comes back' : e.type === 'booked' ? 'Books the loan' : 'Replies STOP') + '</b>' + (R.details ? '<small>' + h(e.note) + '</small>' : '') + '</span></li>'); continue; }
       if (it.sk) { out.push('<li class="rs-it sk"><i class="bi bi-dash-circle"></i><span class="rs-tm">' + E.ftime(it.t) + '</span><span class="rs-tx"><b>' + keyName(it.sk) + ' skipped</b><small>' + h(it.sk.why) + ' (' + h(it.sk.rule) + ')</small></span></li>'); continue; }
       const m = it.m, done = m.t <= R.clock, ic = m.ch === 'text' ? 'bi-chat-fill' : m.ch === 'email' ? 'bi-envelope-fill' : 'bi-telephone-fill';
       const label = m.ch === 'text' ? m.title : m.ch === 'email' ? m.email[0] : 'Hands off to a live agent if answered';
@@ -225,23 +292,39 @@
   function lockHtml() {
     const ms = sent(), d = E.dayOf(R.clock), dt = new Date(d * 864e5);
     const long = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][dt.getUTCDay()] + ', ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][dt.getUTCMonth()] + ' ' + dt.getUTCDate();
-    const dl = R.out.last - d;
-    const dock = '<div class="rs-dock"><p>' + (dl > 0 ? dl + ' days left on the offer' : dl === 0 ? 'Last day of the offer' : 'The offer has ended') + ' · tap a message, then its link, to come back</p>' + controls(true) + '</div>';
+    const dl = R.out.last - d, j = journey();
+    const dock = '<div class="rs-dock">' + timelineHtml() + controls(true) + (docked() ? '' : '<button type="button" class="rs-dock-link" data-rs-toggle>See the whole journey, day by day</button>') + '</div>';
+    // Only this journey's messages: a step forward starts a new journey, so the screen starts fresh.
+    const plan = R.out.sent.filter(m => m.t > j.t), mine = ms.filter(m => m.t > j.t);
     let body;
     if (R.view === 'texts') body = threadHtml(ms.filter(m => m.ch === 'text'));
     else if (R.view && R.view.email) body = emailHtml(ms.find(m => m.id === R.view.email));
     else if (R.view && R.view.call) body = callHtml(ms.find(m => m.id === R.view.call));
     else {
-      const last = lastStop();
-      const notes = ms.slice().reverse().map(m => {
-        const isNew = R.prev != null && m.t > R.prev;
-        const a = m.ch === 'text' ? ['rs-app-text', 'bi-chat-fill', 'Messages'] : m.ch === 'email' ? ['rs-app-mail', 'bi-envelope-fill', 'Mail'] : ['rs-app-call', 'bi-telephone-fill', 'Phone'];
-        const txt = m.ch === 'text' ? h(m.body) : m.ch === 'email' ? '<b>' + h(m.email[0]) + '</b><br>' + h(m.email[1]) : 'Decagon AI agent · hands off to a live agent if answered';
-        return '<button type="button" class="rs-notif' + (isNew ? ' fresh' : '') + '" data-rs-msg="' + m.id + '"><span class="rs-app ' + a[0] + '"><i class="bi ' + a[1] + '"></i></span><span class="rs-n"><span class="rs-n-head"><b>' + (m.ch === 'call' ? 'Missed call · Regional Finance' : 'Regional Finance') + '</b><em>' + (E.dayOf(m.t) === d ? E.ftime(m.t) : E.fday(E.dayOf(m.t))) + '</em></span><span class="rs-n-text">' + txt + '</span></span></button>';
+      const nx = later()[0], nxs = nx ? later().filter(m => m.t === nx.t) : [];
+      const ct = j.step === 'LD' ? contact() : null;
+      const status = stopped() ? (stopped().type === 'booked' ? 'Loan booked. Messages stopped.' : 'Replied STOP. Messages stopped.')
+        : dl < 0 ? 'Nothing more. A link now opens the offer-ended page.'
+        : nx ? nxs.map(keyName).join(' and ') + ', ' + when(nx.t) + (hold(nx) ? ' (' + hold(nx) + ')' : '')
+        : 'Nothing more before the offer ends.';
+      const row = (k, v) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>';
+      const card = '<div class="rs-ls-card"><b><i class="bi bi-box-arrow-left" aria-hidden="true"></i> ' + h(fname()) + (j.n > 1 ? ' left again, at ' : ' left the app at ') + STEP[j.step] + '</b><dl>' +
+        row('Left', E.fwd(E.dayOf(j.t)) + ', ' + E.fday(E.dayOf(j.t)) + ' at ' + E.ftime(j.t) + (j.n > 1 ? ' · journey ' + j.n : '')) +
+        row('Offer', dl < 0 ? 'Ended ' + E.fday(R.out.last) : 'Ends ' + E.fday(R.out.last) + ' · ' + (dl === 0 ? 'last day' : pl(dl, 'day') + ' left')) +
+        row('Contact', ct ? h(allowed(ct)[0].toUpperCase() + allowed(ct).slice(1)) + ' · ' + (ct.rule.never ? h(chName(ct.ch)) + ' allows none before Regional’s terms are accepted' : h(chName(ct.ch)) + (ct.flag ? ' lead with the restrict contact flag' : ' lead, no restrict flag') + ', terms not accepted yet') : 'Every channel' + (S.pq ? ' · ' + h(fname()) + ' accepted Regional’s terms' : '')) +
+        row('Next', h(status)) + '</dl>' +
+        (j.n > 1 ? '<span class="rs-ls-new">Journey ' + (j.n - 1) + ' is cancelled and cleared from this screen. Its messages still count toward the contact limits.</span>' : '') + '</div>';
+      const notes = mine.slice().reverse().map(m => {
+        const isNew = R.prev != null && m.t > R.prev, tag = hold(m);
+        const a = m.ch === 'text' ? ['rs-app-text', 'bi-chat-fill'] : m.ch === 'email' ? ['rs-app-mail', 'bi-envelope-fill'] : ['rs-app-call', 'bi-telephone-fill'];
+        const txt = m.ch === 'text' ? h(m.body) : m.ch === 'email' ? '<b>' + h(m.email[0]) + '</b><br>' + h(m.email[1]) : m.human ? 'A Regional agent called about the offer.' : 'Decagon AI agent. It hands off to a live agent if answered.';
+        return '<button type="button" class="rs-notif' + (isNew ? ' fresh' : '') + '" data-rs-msg="' + m.id + '"><span class="rs-app ' + a[0] + '"><i class="bi ' + a[1] + '"></i></span><span class="rs-n">' +
+          '<span class="rs-n-head"><b>' + (m.ch === 'call' ? 'Missed call · Regional Finance' : 'Regional Finance') + '</b><em>' + (E.dayOf(m.t) === d ? E.ftime(m.t) : E.fday(E.dayOf(m.t))) + '</em></span>' +
+          '<span class="rs-n-meta"><b>' + (plan.indexOf(m) + 1) + ' of ' + plan.length + '</b>' + keyName(m) + ' · ' + after(m.t, j.t) + (tag ? ' · <u>' + h(tag) + '</u>' : '') + '</span>' +
+          '<span class="rs-n-text">' + txt + '</span></span></button>';
       }).join('');
-      body = '<div class="rs-ls"><div class="rs-ls-top"><div class="rs-ls-date">' + long + '</div><div class="rs-ls-time">' + E.ftime(R.clock).replace(/(am|pm)$/, '') + '</div></div>' +
-        (last ? '<p class="rs-ls-left"><i class="bi bi-box-arrow-left" aria-hidden="true"></i> ' + h(fname()) + ' left at ' + STEP[last.step] + ' · ' + E.fday(E.dayOf(last.t)) + ', ' + E.ftime(last.t) + '</p>' : '') +
-        (notes ? '<div class="rs-notifs">' + notes + '</div>' : '<p class="rs-ls-empty">Nothing yet. Press Play.</p>') + '</div>';
+      body = '<div class="rs-ls"><div class="rs-ls-top"><div class="rs-ls-date">' + long + '</div><div class="rs-ls-time">' + E.ftime(R.clock).replace(/(am|pm)$/, '') + '</div></div>' + card +
+        (notes ? '<div class="rs-notifs">' + notes + '</div>' : '<p class="rs-ls-empty">' + (!plan.length ? 'Nothing will arrive on ' + h(fname()) + '’s phone: ' + h(allowed(contact())) + ' for this lead until they accept Regional’s terms. Tap <b>+1 day</b> to watch the offer run out.' : h(fname()) + '’s phone. This journey’s ' + plan.length + ' messages land here as they arrive.<br>Press <b>Play</b> to fast-forward time.') + '</p>') + '</div>';
     }
     return '<div class="rs-screen">' + body + '</div>' + dock;
   }
@@ -266,11 +349,14 @@
   }
   function callHtml(m) {
     if (!m) return '';
+    const steps = m.human
+      ? '<ol><li>A <b>Regional agent</b> calls 30 minutes after the drop-off.</li><li>' + h(chName(S.channel)) + ' leads may get agent calls before they accept Regional’s terms. Automated calls aren’t confirmed, so Decagon doesn’t call.</li></ol>'
+      : '<ol><li>The <b>Decagon AI agent</b> calls 30 minutes after the drop-off, together with Text 1.</li><li>If ' + h(fname()) + ' picks up, it hands the call to a <b>live agent</b> right away.</li><li>The link is already on the phone, so the agent helps finish online.</li></ol>' +
+        '<p class="rs-dim">Until Decagon is set up, agents make this call the next morning, soonest end date first.</p>';
     return '<div class="rs-app-view"><div class="rs-bar"><button type="button" data-rs-back><i class="bi bi-chevron-left"></i> Recents</button></div>' +
-      '<div class="rs-call-card"><span class="rs-app rs-app-call big"><i class="bi bi-telephone-fill"></i></span><h4>Regional Finance</h4><p class="rs-dim">' + fdt(m.t) + ' · Decagon AI call</p>' +
-      '<ol><li>The <b>Decagon AI agent</b> calls 30 minutes after the drop-off, together with Text 1.</li><li>If ' + h(fname()) + ' picks up, it hands the call to a <b>live agent</b> right away.</li><li>The link is already on the phone, so the agent helps finish online.</li></ol>' +
-      '<p class="rs-dim">Until Decagon is set up, agents make this call the next morning, soonest end date first.</p></div></div>';
+      '<div class="rs-call-card"><span class="rs-app rs-app-call big"><i class="bi bi-telephone-fill"></i></span><h4>Regional Finance</h4><p class="rs-dim">' + fdt(m.t) + ' · ' + keyName(m) + '</p>' + steps + '</div></div>';
   }
+
 
   function wireUi() {
     const on = (sel, fn) => document.querySelectorAll(sel).forEach(x => x.onclick = e => { e.preventDefault(); fn(x, e); });
@@ -287,9 +373,12 @@
     on('[data-rs-msg]', x => { const m = msg(x.dataset.rsMsg); if (m) openMsg(m); });
     on('[data-rs-back]', () => { R.view = null; paint(); });
     on('[data-rs-link]', x => { const m = msg(x.dataset.rsLink); if (m) openLink(m); });
-    const days = panelEl.querySelector('[data-rs-days]'); if (days) days.onchange = () => { R.daysLeft = +days.value; replay(); };
+    on('[data-rs-days]', x => setDays(+x.dataset.rsDays));
     const at = panelEl.querySelector('[data-rs-at]'); if (at) at.onchange = () => { R.at = at.value; replay(); };
     const det = panelEl.querySelector('[data-rs-details]'); if (det) det.onchange = () => { R.details = det.checked; paint(); };
+    const sync = () => { if (typeof syncControls === 'function') syncControls(); };
+    const af = panelEl.querySelector('[data-rs-aff]'); if (af) af.onchange = () => { stopPlay(); window.rfSetChannel(af.value); if (R.start == null || S.pq || R.pick === 'LD') quick('LD'); else paint(); sync(); };
+    const fl = panelEl.querySelector('[data-rs-flag]'); if (fl) fl.onchange = () => { stopPlay(); window.rfRestrict = fl.checked; sync(); paint(); };
     const ok = panelEl.querySelector('[data-rs-endok]'); if (ok) ok.onchange = () => { R.endOk = ok.checked; compute(); paint(); };
     panelEl.querySelectorAll('[data-rs-rule]').forEach(x => x.onchange = () => { R.rules[x.dataset.rsRule] = x.checked; compute(); paint(); });
   }
