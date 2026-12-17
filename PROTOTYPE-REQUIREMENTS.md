@@ -135,6 +135,7 @@ Unknown-customer fields must start blank. The prototype does not know the custom
 - Replying STOP keeps the messages that already arrived and stops the rest.
 
 - Feedback email after an expired approval (new, Dec 17 2026): production sends a feedback email after a booked loan and after an expired offer, but not after an expired approval. The approval journey (P4) now ends with a feedback email at 10am, 2 days after the approval expires, unless the customer signed. Its link opens "What stopped you from finishing your loan?" with an answer about the loan agreement in place of the bank-link one. The simulator calls these emails "Feedback email" in every journey.
+- Emails match the board's live creatives (Dec 17 2026): the approval email has the live layout (greeting, expiry date, "Review and sign" and the two steps: choose your funding account, sign and get funded). Every feedback email uses today's live survey email ("Your experience matters to us…" with a "Share Your Feedback" link). The board doesn't record its subject line, so the simulator uses "Share your feedback". The funded journey (DS-08) also shows today's feedback email 2 days after the loan is booked, which opens a stand-in survey, "How easy was it to get your loan?". Turning on autopay doesn't stop it.
 
 ## Authentication behavior
 

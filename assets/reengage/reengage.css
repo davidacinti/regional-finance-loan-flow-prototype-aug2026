@@ -264,3 +264,15 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 .rs-off:hover{color:#2A71D4}
 .rs-dl .rs-chips{flex-wrap:nowrap}
 .rs-gap{display:block;margin:-2px 0;text-align:center;font:600 10.5px/1.2 "Plus Jakarta Sans",system-ui,sans-serif;color:#ffffff8c;letter-spacing:.02em}
+.rs-mail-card.rs-rich{text-align:left;background:#fff;border:1px solid #E5E5EA}
+.rs-rich .rs-mail-logo{display:block;margin:0 auto 16px}
+.rs-rich h5{text-align:center;font-size:19px;margin-bottom:14px}
+.rs-rich p{font-size:13.5px;margin:0 0 12px;line-height:1.45}
+.rs-rich .rs-mail-btn{display:block;margin:4px auto 16px}
+.rs-mail-exp{display:block;width:max-content;margin:0 auto 10px;padding:3px 10px;border-radius:6px;background:#F4ECD7;color:#8A6D1E;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.rs-mail-steps{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+.rs-mail-steps li{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#363636}
+.rs-mail-steps i{color:#2A71D4;font-size:18px;line-height:1}
+.rs-mail-steps b{display:block;color:#0D2240;font-size:14px}
+.rs-mail-link{border:0;background:none;padding:0;margin:0 0 12px;color:#2F6FD6;font:700 14px "Plus Jakarta Sans",sans-serif;text-decoration:underline;cursor:pointer}
+.rs-rich .rs-mail-fine{border-top:1px solid #E5E5EA;padding-top:12px}

@@ -64,7 +64,8 @@ const SIM = (() => {
       E3: ['{FirstName}, your offer ends {ApplyBy}', "You're one step from your decision", 'Your offer ends {ApplyBy}.', 'Finish my application'],
     },
   };
-  const SURVEY = ['What stopped you, {FirstName}?', 'One question, 10 seconds', 'Your offer has ended. What stopped you from finishing?', 'Answer one question'];
+  // Today's live feedback survey email (board "Feedback survey" cards). The board doesn't record its subject line.
+  const SURVEY = ['Share your feedback', 'Your experience matters to us', 'Hi {FirstName},', 'Share Your Feedback'];
 
   // Federal holidays, actual and observed dates
   const HOLIDAYS = {

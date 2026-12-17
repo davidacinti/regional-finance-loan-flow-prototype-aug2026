@@ -70,11 +70,14 @@
     const t0 = cs.t, d0 = E.dayOf(t0), list = [];
     const add = (t, o) => list.push(Object.assign({ id: 9000 + list.length + (cs.step === 'ONB' ? 100 : 0), t, step: cs.step, custom: true, key: cs.step }, o));
     if (cs.step === 'P4') {
-      const em = { ch: 'email', name: 'Approval email', email: ['Your loan is approved!', 'You’ve got our approval. Now give us yours.', 'Great news! Your loan has been approved.', 'Review and sign'], copy: 'Follow two easy steps to get your funds: choose your funding account, then e-sign your agreement.', fine: 'Service email to facilitate your loan application.' };
+      const exp = (x => (+x.slice(5, 7)) + '/' + (+x.slice(8, 10)) + '/' + x.slice(0, 4))(E.dstr(d0 + 30));
+      // Matches the live creative on the board ("Approval email · P4").
+      const em = { ch: 'email', name: 'Approval email', email: ['Your loan is approved!', 'You’ve got our approval. Now give us yours.', '', 'Review and sign'], fine: 'Service email to facilitate your loan application. Regional Management Corp, 979 Batesville Road, Greer, SC. Loans made by Column N.A. or a Regional Finance affiliate.',
+        rich: [['h', 'You’ve got our approval. Now give us yours.'], ['p', 'Hi ' + fname() + ','], ['p', 'Great news! Your loan has been approved. Follow the two steps below to access your funds.'], ['exp', 'Expires ' + exp], ['btn'], ['p', 'Just two easy steps to finalize your loan:'], ['steps', [['Choose your funding account', 'Select where you’d like your funds deposited.'], ['Sign & get funded', 'E-sign your agreement and your funds are on the way.']]], ['btn']] };
       add(t0 + 30, Object.assign({ why: 'Today’s approval email · 30 min after approval' }, em));
       [1, 3, 10, 17, 24].forEach(n => add(atD(d0 + n, 10), Object.assign({ why: 'Today’s approval email · day ' + n }, em)));
       // New (Dec 17 2026): production sends a feedback email after a booked loan and after an expired offer, but not after an expired approval.
-      add(atD(d0 + 32, 10), { ch: 'email', key: 'SURVEY', name: 'Feedback email', email: ['What stopped you, ' + fname() + '?', 'One question, 10 seconds', 'Your loan approval has ended. What stopped you from finishing?', 'Answer one question'], copy: 'Tap below to answer. It takes 10 seconds.', fine: 'You can unsubscribe at any time.', why: 'New, not sent today · 2 days after the approval expires' });
+      add(atD(d0 + 32, 10), { ch: 'email', key: 'SURVEY', name: 'Feedback email', email: E.SURVEY.map(x => x.replace('{FirstName}', fname())), why: 'New, not sent today · 2 days after the approval expires' });
       return { msgs: list, last: d0 + 30 };
     }
     const due = d0 + 33, ap = !!S.autopay, amt = payAmt(), dd = E.fday(due), link = E.SAMPLE.link;
@@ -98,6 +101,9 @@
       M(atD(due - 1, 10), 'Your first payment is due tomorrow', first, first + ' You can pay in a few minutes online or in the Regional Finance app.', '1 day before the first due date', 'Sign in or create your account');
     }
     const n = { text: 0, email: 0 }; list.forEach(m => { m.name = (m.ch === 'text' ? 'Text ' : 'Email ') + (++n[m.ch]); });
+    // Today's live feedback email after a booked loan (board "Feedback survey · loan booked").
+    add(atD(d0 + 2, 10), { ch: 'email', key: 'SURVEY', name: 'Feedback email', email: E.SURVEY.map(x => x.replace('{FirstName}', fname())), why: 'Today’s feedback email · 2 days after the loan is booked' });
+    list.sort((a, b) => a.t - b.t);
     return { msgs: list, last: due };
   }
   function compute() {
@@ -110,7 +116,7 @@
     out.sent = out.sent.filter(m => m.t < cut); out.skipped = out.skipped.filter(m => (m.at || m.t) < cut); out.log = out.log.filter(e => e.t < cut);
     cst.forEach((cs, i) => {
       const nextT = i + 1 < cst.length ? cst[i + 1].t : Infinity, c = campaign(cs);
-      const stopAt = m => R.events.find(e => e.t < m.t && (e.type === 'optout' || (e.t >= cs.t && ((cs.step === 'P4' && e.type === 'booked') || (cs.step === 'ONB' && e.type === 'enrolled' && !S.autopay)))));
+      const stopAt = m => R.events.find(e => e.t < m.t && (e.type === 'optout' || (e.t >= cs.t && ((cs.step === 'P4' && e.type === 'booked') || (cs.step === 'ONB' && e.type === 'enrolled' && !S.autopay && m.key !== 'SURVEY')))));
       c.msgs.forEach(m => { if (m.t >= nextT) return; const st = stopAt(m); if (st) out.skipped.push(Object.assign({}, m, { at: m.t, rule: 'Stop', why: st.type === 'optout' ? 'Replied STOP' : st.type === 'booked' ? 'Reached the last screen' : 'Created an account and turned on autopay' })); else out.sent.push(m); });
       out.log.push({ type: 'stop', step: cs.step, t: cs.t, note: 'Cadence ' + cs.step + ' starts' });
       if (i === cst.length - 1) { out.last = c.last; out.kind = cs.step; }
@@ -269,6 +275,7 @@
   function surveyPage() {
     if (S.rsAnswer) return '<div class="body center rs-page"><i class="bi bi-check-circle-fill rs-page-ok" aria-hidden="true"></i><h1 class="title">Thank you, ' + h(fname()) + '</h1><p class="sub">Your answer helps us make applying easier.</p></div>';
     const p4 = kind() === 'P4';
+    if (kind() === 'ONB') return '<div class="body center rs-page"><h1 class="title">How easy was it<br>to get your loan?</h1><p class="sub">Your answer helps us make applying easier.</p><div class="rs-survey">' + ['Very easy', 'Easy', 'OK', 'Hard', 'Very hard'].map(o => '<button type="button" class="btn-alt" data-rs-answer="' + h(o) + '">' + h(o) + '</button>').join('') + '</div></div>';
     const opts = ["I didn't need the loan anymore", "The amount or payment didn't work for me", p4 ? "I wasn't sure about the loan agreement" : 'Linking my bank felt uncomfortable', 'I got a loan somewhere else', 'I ran out of time', 'Something else'];
     return '<div class="body center rs-page"><h1 class="title">What stopped you<br>from finishing' + (p4 ? ' your loan' : '') + '?</h1><p class="sub">One question. It takes 10 seconds.</p><div class="rs-survey">' +
       opts.map(o => '<button type="button" class="btn-alt" data-rs-answer="' + h(o) + '">' + h(o) + '</button>').join('') + '</div></div>';
@@ -469,11 +476,20 @@
   function emailHtml(m) {
     if (!m) return '';
     const [subj, pre, head, cta] = m.email;
+    const rich = m.rich || (m.key === 'SURVEY' ? SURVEY_RICH() : null), fine = m.fine || 'If you’d rather not receive our emails, you can unsubscribe at any time.';
     return '<div class="rs-app-view"><div class="rs-bar"><button type="button" data-rs-back><i class="bi bi-chevron-left"></i> Inbox</button></div>' +
       '<div class="rs-mail-meta"><b>Regional Finance</b><em>' + fdt(m.t) + '</em><h4>' + h(subj) + '</h4><p>' + h(pre) + '</p></div>' +
-      '<div class="rs-mail-card"><img src="assets/rf-logo.svg" alt="Regional Finance" class="rs-mail-logo"><h5>' + h(head) + '</h5>' +
+      (rich ? '<div class="rs-mail-card rs-rich"><img src="assets/rf-logo.svg" alt="Regional Finance" class="rs-mail-logo">' + richHtml(rich, m, cta) + '<p class="rs-mail-fine">' + h(fine) + '</p></div>' : '<div class="rs-mail-card"><img src="assets/rf-logo.svg" alt="Regional Finance" class="rs-mail-logo"><h5>' + h(head) + '</h5>' +
       (m.copy ? '<p>' + h(m.copy) + '</p>' : m.key === 'SURVEY' ? '<p>Tap below to answer. It takes 10 seconds.</p>' : '<p>Pick up right where you left off. It only takes a few minutes, 100% online.</p>') +
-      '<button type="button" class="rs-mail-btn" data-rs-link="' + m.id + '">' + h(cta) + '</button><p class="rs-mail-fine">' + h(m.fine || 'Checking your offer won’t affect your credit score. You can unsubscribe at any time.') + '</p></div>' + (m.key === 'SURVEY' ? '' : pathHtml()) + '</div>';
+      '<button type="button" class="rs-mail-btn" data-rs-link="' + m.id + '">' + h(cta) + '</button><p class="rs-mail-fine">' + h(m.fine || 'Checking your offer won’t affect your credit score. You can unsubscribe at any time.') + '</p></div>') + (m.key === 'SURVEY' ? '' : pathHtml()) + '</div>';
+  }
+  // The live feedback survey email, as on the board's "Feedback survey" cards.
+  const SURVEY_RICH = () => [['p', 'Hi ' + fname() + ','], ['p', 'Your experience matters to us here at Regional Finance, and we’re constantly looking for ways to improve it.'], ['p', 'We’d appreciate it if you could take a few minutes to share your thoughts on our application process. Your feedback helps us improve by understanding what matters most to our customers.'], ['link'], ['p', 'Thank you for helping us get better.'], ['p', 'The Regional Finance Team'], ['p', 'Regional Finance values feedback from our customers to improve our products, services, and experience. While we monitor survey responses, we don’t service accounts through them.']];
+  function richHtml(rich, m, cta) {
+    return rich.map(([k, v]) => k === 'h' ? '<h5>' + h(v) + '</h5>' : k === 'p' ? '<p>' + h(v) + '</p>' : k === 'exp' ? '<span class="rs-mail-exp">' + h(v) + '</span>'
+      : k === 'btn' ? '<button type="button" class="rs-mail-btn" data-rs-link="' + m.id + '">' + h(cta) + '</button>'
+      : k === 'link' ? '<button type="button" class="rs-mail-link" data-rs-link="' + m.id + '">' + h(cta) + '</button>'
+      : '<ol class="rs-mail-steps">' + v.map(x => '<li><i class="bi bi-patch-check-fill" aria-hidden="true"></i><span><b>' + h(x[0]) + '</b>' + h(x[1]) + '</span></li>').join('') + '</ol>').join('');
   }
   function callHtml(m) {
     if (!m) return '';
