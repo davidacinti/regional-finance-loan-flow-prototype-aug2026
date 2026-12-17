@@ -151,7 +151,7 @@
     return j ? { t: j.t, step: j.step, n: ps.length } : { t: R.start, step: (lastStop() || {}).step, n: 1 };
   }
   // Contact rules that changed a message's timing, in a few words.
-  const hold = m => { const mv = (m.moves || []).slice(-1)[0] || ''; return /rule 7/.test(mv) ? 'held for quiet hours' : /rule 8/.test(mv) ? mv.replace(' (rule 8)', '').replace('Moved', 'moved') : m.exception ? 'second ' + m.ch + ' today: it answers the customer' : ''; };
+  const hold = m => { const mv = (m.moves || []).slice(-1)[0] || ''; return /rule 7/.test(mv) ? 'held for quiet hours' : /rule 8/.test(mv) ? mv.replace(' (rule 8)', '').replace('Moved', 'moved') : ''; };
   const after = (t, t0) => { const dd = E.dayOf(t) - E.dayOf(t0), mn = t - t0; return dd > 0 ? pl(dd, 'day') + ' after leaving' : mn < 60 ? mn + ' min after leaving' : pl(Math.round(mn / 60), 'hr') + ' after leaving'; };
   const when = t => { const dd = E.dayOf(t) - E.dayOf(R.clock); return (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : E.fwd(E.dayOf(t)) + ', ' + E.fday(E.dayOf(t))) + ' at ' + E.ftime(t); };
   const left = dl => kind() === 'ONB' ? (dl > 1 ? dl + ' days to the first payment' : dl === 1 ? 'First payment due tomorrow' : dl === 0 ? 'First payment due today' : 'First payment was due') : (n => dl > 1 ? dl + ' days left on the ' + n : dl === 1 ? '1 day left on the ' + n : dl === 0 ? 'last day of the ' + n : 'the ' + n + ' has ended')(kind() === 'P4' ? 'approval' : 'offer');
