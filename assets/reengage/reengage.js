@@ -23,7 +23,7 @@
   const PICKS = [['LD', 'prequal', ['prequalLanding'], 'Affiliate offer'], ['P1', 'known', ['offer'], 'Offer page'], ['DS03', 'known', ['offer', 'bankIntro'], 'Bank link'], ['DS04', 'known', ['offer', 'bankIntro', 'bankSuccess', 'credit'], 'Credit check'], ['P4', 'known', ['offer', 'bankIntro', 'bankSuccess', 'credit', 'funding'], 'Approved'], ['ONB', 'known', ['offer', 'bankIntro', 'bankSuccess', 'credit', 'funding', 'sign', 'funded'], 'Funded']];
   const CHIPS = [2, 5, 10, 14, 25, 30];
   const TIMES = [['09:30', 'Morning'], ['14:10', 'Afternoon'], ['19:45', 'Evening'], ['22:30', 'Late night']];
-  const KEYNAME = { T1: 'Text 1', T2: 'Text 2', T3: 'Text 3', T4: 'Text 4', T5: 'Text 5', E1: 'Email 1', E2: 'Email 2', E3: 'Email 3', CALL: 'Decagon AI call', SURVEY: 'Survey email' };
+  const KEYNAME = { T1: 'Text 1', T2: 'Text 2', T3: 'Text 3', T4: 'Text 4', T5: 'Text 5', E1: 'Email 1', E2: 'Email 2', E3: 'Email 3', CALL: 'Decagon AI call', SURVEY: 'Feedback email' };
   const keyName = m => (m.human ? 'Agent call' : (m.name || KEYNAME[m.key] || m.key)) + (m.short ? ' (short)' : '');
   const fdt = t => E.fwd(E.dayOf(t)) + ', ' + E.fday(E.dayOf(t)) + ' · ' + E.ftime(t);
   const today = () => { const d = new Date(); return E.dnum(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); };
@@ -73,6 +73,8 @@
       const em = { ch: 'email', name: 'Approval email', email: ['Your loan is approved!', 'You’ve got our approval. Now give us yours.', 'Great news! Your loan has been approved.', 'Review and sign'], copy: 'Follow two easy steps to get your funds: choose your funding account, then e-sign your agreement.', fine: 'Service email to facilitate your loan application.' };
       add(t0 + 30, Object.assign({ why: 'Today’s approval email · 30 min after approval' }, em));
       [1, 3, 10, 17, 24].forEach(n => add(atD(d0 + n, 10), Object.assign({ why: 'Today’s approval email · day ' + n }, em)));
+      // New (Dec 17 2026): production sends a feedback email after a booked loan and after an expired offer, but not after an expired approval.
+      add(atD(d0 + 32, 10), { ch: 'email', key: 'SURVEY', name: 'Feedback email', email: ['What stopped you, ' + fname() + '?', 'One question, 10 seconds', 'Your loan approval has ended. What stopped you from finishing?', 'Answer one question'], copy: 'Tap below to answer. It takes 10 seconds.', fine: 'You can unsubscribe at any time.', why: 'New, not sent today · 2 days after the approval expires' });
       return { msgs: list, last: d0 + 30 };
     }
     const due = d0 + 33, ap = !!S.autopay, amt = payAmt(), dd = E.fday(due), link = E.SAMPLE.link;
@@ -266,8 +268,9 @@
   }
   function surveyPage() {
     if (S.rsAnswer) return '<div class="body center rs-page"><i class="bi bi-check-circle-fill rs-page-ok" aria-hidden="true"></i><h1 class="title">Thank you, ' + h(fname()) + '</h1><p class="sub">Your answer helps us make applying easier.</p></div>';
-    const opts = ["I didn't need the loan anymore", "The amount or payment didn't work for me", 'Linking my bank felt uncomfortable', 'I got a loan somewhere else', 'I ran out of time', 'Something else'];
-    return '<div class="body center rs-page"><h1 class="title">What stopped you<br>from finishing?</h1><p class="sub">One question. It takes 10 seconds.</p><div class="rs-survey">' +
+    const p4 = kind() === 'P4';
+    const opts = ["I didn't need the loan anymore", "The amount or payment didn't work for me", p4 ? "I wasn't sure about the loan agreement" : 'Linking my bank felt uncomfortable', 'I got a loan somewhere else', 'I ran out of time', 'Something else'];
+    return '<div class="body center rs-page"><h1 class="title">What stopped you<br>from finishing' + (p4 ? ' your loan' : '') + '?</h1><p class="sub">One question. It takes 10 seconds.</p><div class="rs-survey">' +
       opts.map(o => '<button type="button" class="btn-alt" data-rs-answer="' + h(o) + '">' + h(o) + '</button>').join('') + '</div></div>';
   }
   function wireApp() {
@@ -372,7 +375,7 @@
     const j = journey(), cs = customStop(), k = (cs || {}).step, dl = R.out.last - E.dayOf(R.clock);
     const who = k === 'ONB' ? h(fname()) + '’s loan is funded' : h(fname()) + ' left at ' + h(PAGE_NAME[(lastStop() || {}).page] || STEP[j.step]);
     const sub = STEP[j.step] + ' journey · ' + CODE[j.step] + ' · ' + endWord(dl < 0) + E.fday(R.out.last);
-    const opt = k === 'P4' ? '<p class="rs-hint">Today’s approval email: 30 minutes after approval, then days 1, 3, 10, 17 and 24. Stops at the last screen.</p>'
+    const opt = k === 'P4' ? '<p class="rs-hint">Today’s approval email: 30 minutes after approval, then days 1, 3, 10, 17 and 24. Stops at the last screen. New: a feedback email 2 days after the approval expires.</p>'
       : k === 'ONB' ? '<label class="rs-check rs-ap"><input type="checkbox" data-rs-autopay' + (S.autopay ? ' checked' : '') + '> ' + h(fname()) + ' turned on autopay when signing</label>'
       : '<div class="rs-dl"><span>Days left on the offer</span>' + chipsHtml(false) + '</div>';
     const all = { text: 0, email: 0, call: 0 };

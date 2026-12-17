@@ -134,6 +134,8 @@ Unknown-customer fields must start blank. The prototype does not know the custom
 - Calmer simulator (Dec 17 2026): the phone has one button, "Next engagement", which brings in the next message (messages due at the same time arrive together). The sidebar has no drop-off picks. The customer leaves from the flow itself with the "Drop off here" pill. Before a drop-off the sidebar shows three short how-to steps. After it, the sidebar shows where the customer left, the journey and its end date, one setting (days left on the offer, the autopay switch for onboarding, or a note for the approval email), then the message list. "Show why each message goes" and "Turn off the simulator" sit under More settings.
 - Replying STOP keeps the messages that already arrived and stops the rest.
 
+- Feedback email after an expired approval (new, Dec 17 2026): production sends a feedback email after a booked loan and after an expired offer, but not after an expired approval. The approval journey (P4) now ends with a feedback email at 10am, 2 days after the approval expires, unless the customer signed. Its link opens "What stopped you from finishing your loan?" with an answer about the loan agreement in place of the bank-link one. The simulator calls these emails "Feedback email" in every journey.
+
 ## Authentication behavior
 
 - SMS OTP fields start empty.
