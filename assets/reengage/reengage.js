@@ -283,6 +283,8 @@
   const lock = document.createElement('div'); lock.className = 'rs-lock'; lock.hidden = true; if (phoneEl) phoneEl.appendChild(lock);
 
   function paint() {
+    // The phone carries exactly one page class, the screen it shows (a leftover one restyles the screen).
+    if (phoneEl) { Array.from(phoneEl.classList).forEach(c => { if (c.startsWith('page-') && c !== 'page-' + S.page) phoneEl.classList.remove(c); }); if (S.page) phoneEl.classList.add('page-' + S.page); }
     if (!simOn) {
       ['rs-docked', 'rs-open', 'rs-is-away'].forEach(c => document.body.classList.remove(c));
       if (phoneEl) phoneEl.classList.remove('rs-away');
