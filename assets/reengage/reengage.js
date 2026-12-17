@@ -201,7 +201,7 @@
     compute(); paint();
   }
   function leave() { if (R.start == null) return; R.away = true; R.view = null; R.prev = R.clock; paint(); top(); }
-  function optOut() { if (R.start == null || stopped()) return; stopPlay(); R.events.push({ type: 'optout', t: R.clock }); compute(); paint(); }
+  function optOut() { if (R.start == null || stopped()) return; stopPlay(); R.clock += 1; R.events.push({ type: 'optout', t: R.clock }); compute(); paint(); }
   function advance(to) { if (to <= R.clock) return; if (!R.away) { R.away = true; } R.prev = R.clock; R.clock = to; R.view = null; paint(); }
   function nextMsg() { const n = later()[0]; if (n && !stopped()) { advance(n.t); return true; } return false; }
   function play() {
@@ -322,8 +322,7 @@
   }
   function controls(dark) {
     const nxt = later()[0] && !stopped(), cls = 'rs-ctl' + (dark ? ' dark' : '');
-    if (nxt || timer) return '<div class="' + cls + '"><button type="button" class="rs-play" data-rs-play><i class="bi ' + (timer ? 'bi-pause-fill' : 'bi-play-fill') + '" aria-hidden="true"></i> ' + (timer ? 'Pause' : 'Play') + '</button>' +
-      '<button type="button" data-rs-next' + (timer ? ' disabled' : '') + '>Next message <i class="bi bi-chevron-right" aria-hidden="true"></i></button></div>';
+    if (nxt) return '<div class="' + cls + ' one"><button type="button" class="rs-play" data-rs-next>Next engagement <i class="bi bi-chevron-right" aria-hidden="true"></i></button></div>';
     if (R.start != null && !stopped() && !ended()) return !R.out.sent.some(m => m.t > journey().t) ? '<div class="' + cls + ' one"><button type="button" class="rs-play" data-rs-skip>Skip to the ' + (kind() === 'ONB' ? 'first payment' : kind() === 'P4' ? 'approval end' : 'offer end') + ' <i class="bi bi-chevron-double-right" aria-hidden="true"></i></button></div>'
       : '<div class="' + cls + ' one"><button type="button" class="rs-play" data-rs-day>Next day <i class="bi bi-chevron-right" aria-hidden="true"></i></button></div>';
     return '';
@@ -361,24 +360,27 @@
       drops + visits + dots + '<i class="rs-tl-now" style="left:' + X(R.clock) + '"></i></div></div>';
   }
   function panelHtml(w) {
-    const pickBtns = PICKS.map(p => '<button type="button" class="rs-pick' + (R.pick === p[0] ? ' on' : '') + '" data-rs-pick="' + p[0] + '"><b>' + p[3] + '</b><span>' + CODE[p[0]] + '</span></button>').join('');
     const sel = (attr, opts, val) => '<select ' + attr + '>' + opts.map(o => '<option value="' + o[0] + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
-    let html = '<header class="rs-head"><div><h2>Re-engagement simulator</h2></div><button type="button" class="rs-close" data-rs-close>Close simulator</button>' + '<button type="button" class="rs-x" data-rs-toggle aria-label="Close">×</button>' + '</header>' +
-      '<section class="rs-sec"><h3 class="rs-h">1 · Where does ' + h(fname()) + ' leave the app?</h3><div class="rs-picks">' + pickBtns + '</div>' +
-      '<p class="rs-hint">Or tap <b>Drop off here</b> on any step in the app.' + (w.ok || R.away || !w.why ? '' : ' ' + h(w.why)) + '</p></section>' +
-      (((customStop() || {}).step || R.pick) === 'P4' ? '<section class="rs-sec"><h3 class="rs-h">2 · The approval</h3><p class="rs-hint">Lasts 30 days from the hard pull. Today’s approval email goes 30 minutes after approval, then on days 1, 3, 10, 17 and 24, and stops once ' + h(fname()) + ' reaches the last screen.</p></section>'
-        : ((customStop() || {}).step || R.pick) === 'ONB' ? '<section class="rs-sec"><h3 class="rs-h">2 · Autopay</h3><label class="rs-check"><input type="checkbox" data-rs-autopay' + (S.autopay ? ' checked' : '') + '> ' + h(fname()) + ' turned on autopay when signing</label><p class="rs-hint">No autopay: 5 emails and 4 texts until ' + h(fname()) + ' creates an account and turns on autopay. Autopay: 2 emails and 1 text. No calls. First payment 33 days after funding.</p></section>'
-        : '<section class="rs-sec"><h3 class="rs-h">2 · How many days are left on the offer?</h3>' + chipsHtml(false) + '</section>');
+    const head = '<header class="rs-head"><h2>Re-engagement</h2><button type="button" class="rs-x" data-rs-toggle aria-label="Hide">×</button></header>';
     const more = '<details class="rs-setup"' + (R.moreOpen ? ' open' : '') + ' data-rs-more><summary>More settings</summary><div class="rs-opts"><label><span>Time ' + h(fname()) + ' leaves</span>' + sel('data-rs-at', TIMES, R.at) + '</label></div>' +
-      contactHtml() + rulesHtml() + '</details>';
-    if (R.start == null) return html + more;
+      '<label class="rs-check"><input type="checkbox" data-rs-details' + (R.details ? ' checked' : '') + '> Show why each message goes</label>' +
+      contactHtml() + rulesHtml() + '</details><button type="button" class="rs-off" data-rs-close>Turn off the simulator</button>';
+    if (R.start == null) return head + '<section class="rs-sec rs-how"><ol>' +
+      '<li>Go through any demo flow.</li><li>On the step where ' + h(fname()) + ' leaves, tap <b>Drop off here</b>.</li><li>Tap <b>Next engagement</b> to see each text, email and call arrive.</li></ol></section>' + more;
+    const j = journey(), cs = customStop(), k = (cs || {}).step, dl = R.out.last - E.dayOf(R.clock);
+    const who = k === 'ONB' ? h(fname()) + '’s loan is funded' : h(fname()) + ' left at ' + h(PAGE_NAME[(lastStop() || {}).page] || STEP[j.step]);
+    const sub = STEP[j.step] + ' journey · ' + CODE[j.step] + ' · ' + endWord(dl < 0) + E.fday(R.out.last);
+    const opt = k === 'P4' ? '<p class="rs-hint">Today’s approval email: 30 minutes after approval, then days 1, 3, 10, 17 and 24. Stops at the last screen.</p>'
+      : k === 'ONB' ? '<label class="rs-check rs-ap"><input type="checkbox" data-rs-autopay' + (S.autopay ? ' checked' : '') + '> ' + h(fname()) + ' turned on autopay when signing</label>'
+      : '<div class="rs-dl"><span>Days left on the offer</span>' + chipsHtml(false) + '</div>';
     const all = { text: 0, email: 0, call: 0 };
     R.out.sent.forEach(m => all[m.ch]++);
     const first = E.dayOf(R.start), lastMsg = R.out.sent.length ? E.dayOf(R.out.sent[R.out.sent.length - 1].t) : first;
-    const sum = !R.out.sent.length ? 'Nothing goes out: ' + h(allowed(contact())) + ' for this lead until they accept Regional’s terms.'
-      : (stopped() ? h(fname()) + ' ' + (stopped().type === 'booked' ? 'booked the loan' : 'replied STOP') + ', so messages stopped. In all: ' : ended() ? 'In all, ' + h(fname()) + ' got ' : 'If ' + h(fname()) + ' does nothing: ') + '<b>' + pl(all.text, 'text') + ', ' + pl(all.email, 'email') + ' and ' + pl(all.call, 'call') + '</b> over ' + pl(lastMsg - first + 1, 'day') + '.';
-    return html + '<section class="rs-sec"><div class="rs-h-row"><h3 class="rs-h">3 · What ' + h(fname()) + ' gets</h3><label class="rs-mini"><input type="checkbox" data-rs-details' + (R.details ? ' checked' : '') + '> Why</label></div>' +
-      '<p class="rs-sum">' + sum + '</p>' + daysHtml() + (!stopped() ? '<button type="button" class="rs-link" data-rs-optout>' + h(fname()) + ' replies STOP</button>' : '') + '</section>' + more;
+    const sum = !R.out.sent.length && !stopped() ? 'Nothing goes out: ' + h(allowed(contact())) + ' for this lead until they accept Regional’s terms.'
+      : (stopped() ? h(fname()) + ' ' + stopWord(stopped()) + ', so messages stopped. In all: ' : ended() ? 'In all, ' + h(fname()) + ' got ' : 'If ' + h(fname()) + ' does nothing: ') + '<b>' + pl(all.text, 'text') + ', ' + pl(all.email, 'email') + ' and ' + pl(all.call, 'call') + '</b> over ' + pl(lastMsg - first + 1, 'day') + '.';
+    return head + '<section class="rs-sec rs-st"><p class="rs-st-who"><i class="bi ' + (k === 'ONB' ? 'bi-check-circle' : 'bi-box-arrow-left') + '" aria-hidden="true"></i>' + who + '</p><p class="rs-st-sub">' + h(sub) + '</p>' + opt + '</section>' +
+      '<section class="rs-sec"><h3 class="rs-h">What ' + h(fname()) + ' gets</h3><p class="rs-sum">' + sum + '</p>' + daysHtml() +
+      (!stopped() ? '<button type="button" class="rs-link" data-rs-optout>' + h(fname()) + ' replies STOP</button>' : '') + '</section>' + more;
   }
   // One list for the whole journey: what already happened, and what's coming if the customer does nothing.
   function daysHtml() {
@@ -443,7 +445,7 @@
         (notes || nxt ? '<div class="rs-notifs">' + notes + nxt + '</div>' : '') +
         (!mine.length ? (none && !plan.length ? '<div class="rs-none"><span class="rs-none-ic"><i class="bi bi-bell-slash-fill" aria-hidden="true"></i></span><b>No outreach for this lead</b><p>' + h(chName(ct.ch)) + ' doesn’t let Regional text, email or call its leads until they accept Regional’s terms. ' + h(fname()) + ' comes back only on their own.</p>' +
             '<div class="rs-none-ch"><span><i class="bi bi-chat-fill" aria-hidden="true"></i>Texts off</span><span><i class="bi bi-envelope-fill" aria-hidden="true"></i>Emails off</span><span><i class="bi bi-telephone-fill" aria-hidden="true"></i>Calls off</span></div></div>'
-          : '<p class="rs-ls-empty">' + (!plan.length ? 'Nothing more arrives before the ' + (kind() === 'ONB' ? 'first payment' : kind() === 'P4' ? 'approval ends' : 'offer ends') + '.' : 'Press <b>Play</b> to see what Regional sends.') + '</p>') : '') + '</div>';
+          : '<p class="rs-ls-empty">' + (!plan.length ? 'Nothing more arrives before the ' + (kind() === 'ONB' ? 'first payment' : kind() === 'P4' ? 'approval ends' : 'offer ends') + '.' : 'Tap <b>Next engagement</b> to see what Regional sends.') + '</p>') : '') + '</div>';
     }
     return '<div class="rs-screen">' + body + '</div>' + dock;
   }

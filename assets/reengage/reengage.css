@@ -248,3 +248,18 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 /* Account sign-up page (onboarding links) */
 .rs-acct-url{display:inline-flex;align-items:center;gap:6px;margin:0 auto 18px;padding:5px 12px;border-radius:999px;background:#EEF3FA;color:#0D2240;font-size:12.5px;font-weight:600}
 .rs-acct-ap{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 18px;font-weight:600;color:#0D2240}.rs-acct-ap i{font-size:26px;color:#2A71D4}
+/* Calmer panel (Dec 17 2026): no drop-off picks, no numbered questions, one Next engagement button */
+.rs-head h2{font-size:18px}
+.rs-how ol{margin:4px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55;color:var(--n)}
+.rs-how li{margin:0 0 8px}
+.rs-st-who{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:800;color:var(--n)}
+.rs-st-who i{color:#2A71D4;font-size:15px}
+.rs-st-sub{margin:3px 0 0 23px;font-size:12px;color:var(--dim)}
+.rs-dl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:12px;color:var(--dim)}
+.rs-dl .rs-chips>span{display:none}
+.rs-ap{margin-top:12px}
+.rs-st .rs-hint{margin-top:10px}
+.rs-setup .rs-check{display:flex;margin:10px 0 2px}
+.rs-off{display:block;margin:14px 0 4px;padding:0;border:0;background:none;color:var(--dim);font:600 12px "Plus Jakarta Sans",system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+.rs-off:hover{color:#2A71D4}
+.rs-dl .rs-chips{flex-wrap:nowrap}

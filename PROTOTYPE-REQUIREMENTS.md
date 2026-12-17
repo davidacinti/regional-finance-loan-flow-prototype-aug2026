@@ -131,6 +131,9 @@ Unknown-customer fields must start blank. The prototype does not know the custom
 - Onboarding (board "V1 · Onboarding campaign · DS-08"): the pill on the Funded screen reads "Funded: start onboarding". First payment is 33 days after funding. No autopay: welcome email at 1 hour, then text and email on about day 3, about day 14, 5 days before the due date and 1 day before (5 emails, 4 texts). Autopay: welcome email, then text and email 5 days before the due date (2 emails, 1 text). No calls. A link opens a "Create your online account" page. Creating the account with autopay stops the no-autopay messages. The panel’s question 2 becomes an autopay switch.
 - No outreach allowed (for example a Credit Karma lead before accepting Regional’s terms): the lock screen shows a "No outreach for this lead" card with texts, emails and calls marked off, the pill says "No outreach allowed for Credit Karma leads", and the one button skips to the offer end.
 
+- Calmer simulator (Dec 17 2026): the phone has one button, "Next engagement", which brings in the next message (messages due at the same time arrive together). The sidebar has no drop-off picks. The customer leaves from the flow itself with the "Drop off here" pill. Before a drop-off the sidebar shows three short how-to steps. After it, the sidebar shows where the customer left, the journey and its end date, one setting (days left on the offer, the autopay switch for onboarding, or a note for the approval email), then the message list. "Show why each message goes" and "Turn off the simulator" sit under More settings.
+- Replying STOP keeps the messages that already arrived and stops the rest.
+
 ## Authentication behavior
 
 - SMS OTP fields start empty.
