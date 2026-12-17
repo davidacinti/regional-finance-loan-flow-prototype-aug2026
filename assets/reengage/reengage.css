@@ -226,3 +226,8 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 .rs-call-card h4{margin-bottom:2px}
 .rs-call-line{margin:14px 0 0;font-size:14px;line-height:1.5;text-align:center}
 .rs-call-note{margin-top:12px;font-size:12px;text-align:center}
+/* The simulator is off until opened from the start screen; Close simulator turns it off. */
+.rs-panel[hidden]{display:none!important}
+.rs-head{align-items:center}
+.rs-close{margin-left:auto;border:1.5px solid #D5DBE3;border-radius:999px;background:#fff;padding:5px 12px;color:#0D2240;font:600 12px "Plus Jakarta Sans",system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.rs-close:hover{border-color:#2A71D4;color:#2A71D4}

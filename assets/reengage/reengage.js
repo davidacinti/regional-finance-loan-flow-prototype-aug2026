@@ -32,6 +32,13 @@
   const docked = () => matchMedia('(min-width:1200px)').matches;
 
   let R = fresh(), timer = null;
+  let simOn = /[?&]sim=1/.test(location.search) || sessionStorage.getItem('rf-sim') === '1';
+  function setSim(v) {
+    simOn = v; if (v) sessionStorage.setItem('rf-sim', '1'); else sessionStorage.removeItem('rf-sim');
+    stopPlay();
+    if (!v) { R = fresh(R); S.rsResume = null; S.rsCredit = false; if (S.page === 'rsEnded' || S.page === 'rsSurvey') S.page = 'blank'; render(false); }
+    R.open = v; paint();
+  }
   function fresh(keep) {
     const k = keep || { daysLeft: 25, at: '14:10', endOk: false, rules: { shortRunway: true, holidays: true, lastChance: true }, details: false, open: docked() };
     return { daysLeft: k.daysLeft, at: k.at, endOk: k.endOk, rules: k.rules, details: k.details, open: k.open, pick: null,
@@ -204,6 +211,13 @@
   const lock = document.createElement('div'); lock.className = 'rs-lock'; lock.hidden = true; if (phoneEl) phoneEl.appendChild(lock);
 
   function paint() {
+    if (!simOn) {
+      ['rs-docked', 'rs-open', 'rs-is-away'].forEach(c => document.body.classList.remove(c));
+      if (phoneEl) phoneEl.classList.remove('rs-away');
+      fab.innerHTML = ''; panelEl.hidden = true; panelEl.innerHTML = ''; lock.hidden = true;
+      wireUi(); return;
+    }
+    panelEl.hidden = false;
     if (docked()) R.open = true;
     if (R.start != null && R.ckey !== contactKey()) compute();
     document.body.classList.toggle('rs-docked', docked());
@@ -264,7 +278,7 @@
   function panelHtml(w) {
     const pickBtns = PICKS.map(p => '<button type="button" class="rs-pick' + (R.pick === p[0] ? ' on' : '') + '" data-rs-pick="' + p[0] + '"><b>' + p[3] + '</b><span>' + CODE[p[0]] + '</span></button>').join('');
     const sel = (attr, opts, val) => '<select ' + attr + '>' + opts.map(o => '<option value="' + o[0] + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
-    let html = '<header class="rs-head"><div><span class="rs-eyebrow">V1 journey · board rules of Dec 17</span><h2>Re-engagement simulator</h2></div>' + (docked() ? '' : '<button type="button" class="rs-x" data-rs-toggle aria-label="Close">×</button>') + '</header>' +
+    let html = '<header class="rs-head"><div><h2>Re-engagement simulator</h2></div><button type="button" class="rs-close" data-rs-close>Close simulator</button>' + (docked() ? '' : '<button type="button" class="rs-x" data-rs-toggle aria-label="Close">×</button>') + '</header>' +
       '<section class="rs-sec"><h3 class="rs-h">1 · Where does ' + h(fname()) + ' leave the app?</h3><div class="rs-picks">' + pickBtns + '</div>' +
       '<p class="rs-hint">Or tap <b>Drop off here</b> on any step in the app.' + (w.ok || R.away || !w.why ? '' : ' ' + h(w.why)) + '</p></section>' +
       '<section class="rs-sec"><h3 class="rs-h">2 · How many days are left on the offer?</h3>' + chipsHtml(false) + '</section>';
@@ -373,7 +387,8 @@
     const on = (sel, fn) => document.querySelectorAll(sel).forEach(x => x.onclick = e => { e.preventDefault(); fn(x, e); });
     const msg = id => R.out && R.out.sent.find(y => y.id === +id);
     on('[data-rs-toggle]', () => { R.open = !R.open; paint(); });
-    on('[data-rs-open]', () => { R.open = true; paint(); });
+    on('[data-rs-open]', () => setSim(true));
+    on('[data-rs-close]', () => setSim(false));
     on('[data-rs-drop]', () => dropOff());
     on('[data-rs-pick]', x => quick(x.dataset.rsPick));
     on('[data-rs-optout]', () => optOut());
