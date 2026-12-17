@@ -124,7 +124,7 @@ Unknown-customer fields must start blank. The prototype does not know the custom
 
 - Clean phone (Dec 17 2026): only the newest message shows in full, and earlier ones shrink to one line (number, name, how long after leaving). The bar under the phone shows "Day N" and the days left on the offer, the timeline, and at most two buttons: Play and Next message, or Next day when nothing more is coming. Days left is set in the panel only. A missed call opens a single card with one sentence.
 
-- The simulator is off by default, so the regular demo flows show no simulator panel and no Drop off here button. It turns on from the start screen’s Re-engagement simulator button (or `?sim=1`), stays on through reloads in that browser tab, and turns off with Close simulator in the panel header.
+- The regular demo flows show no simulator panel. The Drop off here pill shows on every step where a journey can start, and tapping it opens the phone simulation with the panel closed. "Full list and settings" under the phone opens the panel, and the panel’s × hides it again. The start screen’s Re-engagement simulator button (or `?sim=1`) opens the simulator with the panel. Close simulator in the panel header turns it all off.
 
 ## Authentication behavior
 

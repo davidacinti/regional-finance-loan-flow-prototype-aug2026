@@ -33,11 +33,11 @@
 
   let R = fresh(), timer = null;
   let simOn = /[?&]sim=1/.test(location.search) || sessionStorage.getItem('rf-sim') === '1';
-  function setSim(v) {
+  function setSim(v, openPanel) {
     simOn = v; if (v) sessionStorage.setItem('rf-sim', '1'); else sessionStorage.removeItem('rf-sim');
     stopPlay();
     if (!v) { R = fresh(R); S.rsResume = null; S.rsCredit = false; if (S.page === 'rsEnded' || S.page === 'rsSurvey') S.page = 'blank'; render(false); }
-    R.open = v; paint();
+    R.open = v && openPanel !== false; paint();
   }
   function fresh(keep) {
     const k = keep || { daysLeft: 25, at: '14:10', endOk: false, rules: { shortRunway: true, holidays: true, lastChance: true }, details: false, open: docked() };
@@ -214,11 +214,12 @@
     if (!simOn) {
       ['rs-docked', 'rs-open', 'rs-is-away'].forEach(c => document.body.classList.remove(c));
       if (phoneEl) phoneEl.classList.remove('rs-away');
-      fab.innerHTML = ''; panelEl.hidden = true; panelEl.innerHTML = ''; lock.hidden = true;
+      const w0 = here();
+      fab.innerHTML = w0.ok ? '<button type="button" class="rs-fab-drop" data-rs-drop><i class="bi bi-box-arrow-left" aria-hidden="true"></i><span>Drop off here<small>' + (w0.step === 'LD' && contact() ? 'Starts the Affiliate offer journey: ' + allowed(contact()) : 'Starts the ' + STEP[w0.step] + ' journey') + '</small></span></button>' : '';
+      panelEl.hidden = true; panelEl.innerHTML = ''; lock.hidden = true;
       wireUi(); return;
     }
     panelEl.hidden = false;
-    if (docked()) R.open = true;
     if (R.start != null && R.ckey !== contactKey()) compute();
     document.body.classList.toggle('rs-docked', docked());
     document.body.classList.toggle('rs-open', !!R.open);
@@ -234,7 +235,7 @@
     const cur = panelEl.querySelector('.rs-cur'); if (cur && timer) cur.scrollIntoView({ block: 'nearest' });
     const sc = R.away && !R.view && lock.querySelector('.rs-screen'); if (sc && lock.querySelector('.rs-notif.fresh')) sc.scrollTop = sc.scrollHeight;
   }
-  addEventListener('resize', () => { const d = docked(); if (d !== document.body.classList.contains('rs-docked')) { R.open = d; paint(); } });
+  addEventListener('resize', () => { if (docked() !== document.body.classList.contains('rs-docked')) paint(); });
 
   function controls(dark) {
     const nxt = later()[0] && !stopped(), cls = 'rs-ctl' + (dark ? ' dark' : '');
@@ -278,7 +279,7 @@
   function panelHtml(w) {
     const pickBtns = PICKS.map(p => '<button type="button" class="rs-pick' + (R.pick === p[0] ? ' on' : '') + '" data-rs-pick="' + p[0] + '"><b>' + p[3] + '</b><span>' + CODE[p[0]] + '</span></button>').join('');
     const sel = (attr, opts, val) => '<select ' + attr + '>' + opts.map(o => '<option value="' + o[0] + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
-    let html = '<header class="rs-head"><div><h2>Re-engagement simulator</h2></div><button type="button" class="rs-close" data-rs-close>Close simulator</button>' + (docked() ? '' : '<button type="button" class="rs-x" data-rs-toggle aria-label="Close">×</button>') + '</header>' +
+    let html = '<header class="rs-head"><div><h2>Re-engagement simulator</h2></div><button type="button" class="rs-close" data-rs-close>Close simulator</button>' + '<button type="button" class="rs-x" data-rs-toggle aria-label="Close">×</button>' + '</header>' +
       '<section class="rs-sec"><h3 class="rs-h">1 · Where does ' + h(fname()) + ' leave the app?</h3><div class="rs-picks">' + pickBtns + '</div>' +
       '<p class="rs-hint">Or tap <b>Drop off here</b> on any step in the app.' + (w.ok || R.away || !w.why ? '' : ' ' + h(w.why)) + '</p></section>' +
       '<section class="rs-sec"><h3 class="rs-h">2 · How many days are left on the offer?</h3>' + chipsHtml(false) + '</section>';
@@ -326,7 +327,7 @@
     const ms = sent(), d = E.dayOf(R.clock), dt = new Date(d * 864e5);
     const long = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][dt.getUTCDay()] + ', ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][dt.getUTCMonth()] + ' ' + dt.getUTCDate();
     const dl = R.out.last - d, j = journey();
-    const dock = '<div class="rs-dock">' + timelineHtml() + controls(true) + (docked() ? '' : '<button type="button" class="rs-dock-link" data-rs-toggle>Full list and settings</button>') + '</div>';
+    const dock = '<div class="rs-dock">' + timelineHtml() + controls(true) + (R.open ? '' : '<button type="button" class="rs-dock-link" data-rs-toggle>Full list and settings</button>') + '</div>';
     // Only this journey's messages: a step forward starts a new journey, so the screen starts fresh.
     const plan = R.out.sent.filter(m => m.t > j.t), mine = ms.filter(m => m.t > j.t);
     let body;
@@ -389,7 +390,7 @@
     on('[data-rs-toggle]', () => { R.open = !R.open; paint(); });
     on('[data-rs-open]', () => setSim(true));
     on('[data-rs-close]', () => setSim(false));
-    on('[data-rs-drop]', () => dropOff());
+    on('[data-rs-drop]', () => { if (!simOn) setSim(true, false); dropOff(); });
     on('[data-rs-pick]', x => quick(x.dataset.rsPick));
     on('[data-rs-optout]', () => optOut());
     const mo = panelEl.querySelector('[data-rs-more]'); if (mo) mo.ontoggle = () => { R.moreOpen = mo.open; };
