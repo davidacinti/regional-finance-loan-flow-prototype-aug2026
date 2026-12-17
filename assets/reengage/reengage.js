@@ -245,7 +245,6 @@
     if (S.page === 'rsEnded' || S.page === 'rsSurvey' || S.page === 'rsAccount') { baseRender(shouldScroll); app.innerHTML = S.page === 'rsEnded' ? endedPage() : S.page === 'rsAccount' ? accountPage() : surveyPage(); wireApp(); paint(); return; }
     baseRender(shouldScroll);
     if (S.flow && !PRE_CODE.includes(S.page) && !/^aff:/.test(String(S.page))) R.coded = true;
-    if (S.page === 'blank') { const b = app.querySelector('.body'); if (b && !b.querySelector('[data-rs-open]')) b.insertAdjacentHTML('beforeend', '<div class="flow-choice rs-choice"><button class="btn-main" data-rs-open type="button"><i class="bi bi-broadcast" aria-hidden="true"></i> Re-engagement simulator</button><p>Drop off at any step and watch the texts, emails and Decagon AI calls play out on the phone.</p></div>'); }
     if (S.page === 'sms' && S.rsResume) app.querySelectorAll('[data-go]').forEach(b => { if (/verify/i.test(b.textContent)) b.dataset.go = S.rsResume; });
     if (S.rsResume && S.page === S.rsResume) { S.rsResume = null; setTimeout(() => { S.rsCredit = false; }); }
     if (S.page === 'funded' && R.start != null && !stopped() && !R.events.some(e => e.type === 'booked')) { R.events.push({ type: 'booked', t: R.clock + 5 }); compute(); }
