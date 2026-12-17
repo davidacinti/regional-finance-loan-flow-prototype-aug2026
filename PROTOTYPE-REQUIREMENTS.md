@@ -122,6 +122,8 @@ Unknown-customer fields must start blank. The prototype does not know the custom
 
 - Simple view (Dec 17 2026): the lock screen shows one status line ("Jordan left at Bank link · offer ends Jan 11"), plus a line for an affiliate lead with limited channels. Messages stack top to bottom in arrival order, numbered 1, 2, 3, each with how long after leaving it came. A dashed "Next" card shows what comes next and when. The panel asks two questions (where Jordan leaves, days left) and keeps time of day, the affiliate contact rules and the rule switches under "More settings". The app’s sticky bars are hidden while the lock screen shows.
 
+- Clean phone (Dec 17 2026): only the newest message shows in full, and earlier ones shrink to one line (number, name, how long after leaving). The bar under the phone shows "Day N" and the days left on the offer, the timeline, and at most two buttons: Play and Next message, or Next day when nothing more is coming. Days left is set in the panel only. A missed call opens a single card with one sentence.
+
 ## Authentication behavior
 
 - SMS OTP fields start empty.

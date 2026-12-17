@@ -223,10 +223,11 @@
   addEventListener('resize', () => { const d = docked(); if (d !== document.body.classList.contains('rs-docked')) { R.open = d; paint(); } });
 
   function controls(dark) {
-    const nxt = later()[0] && !stopped(), dis = R.start == null ? ' disabled' : '';
-    return '<div class="rs-ctl' + (dark ? ' dark' : '') + '"><button type="button" class="rs-play" data-rs-play' + (nxt || timer ? '' : ' disabled') + '><i class="bi ' + (timer ? 'bi-pause-fill' : 'bi-play-fill') + '" aria-hidden="true"></i> ' + (timer ? 'Pause' : 'Play') + '</button>' +
-      '<button type="button" data-rs-next' + (nxt && !timer ? '' : ' disabled') + '>Next <i class="bi bi-chevron-right" aria-hidden="true"></i></button>' +
-      '<button type="button" data-rs-day' + dis + (timer ? ' disabled' : '') + '>+1 day</button></div>';
+    const nxt = later()[0] && !stopped(), cls = 'rs-ctl' + (dark ? ' dark' : '');
+    if (nxt || timer) return '<div class="' + cls + '"><button type="button" class="rs-play" data-rs-play><i class="bi ' + (timer ? 'bi-pause-fill' : 'bi-play-fill') + '" aria-hidden="true"></i> ' + (timer ? 'Pause' : 'Play') + '</button>' +
+      '<button type="button" data-rs-next' + (timer ? ' disabled' : '') + '>Next message <i class="bi bi-chevron-right" aria-hidden="true"></i></button></div>';
+    if (R.start != null && !stopped() && !ended()) return '<div class="' + cls + ' one"><button type="button" class="rs-play" data-rs-day>Next day <i class="bi bi-chevron-right" aria-hidden="true"></i></button></div>';
+    return '';
   }
   // Which channels the Affiliate offer journey may use: set by the affiliate (lead-contact-rules nugget, Dec 7 2026).
   function contactHtml() {
@@ -253,10 +254,12 @@
     const dots = R.out.sent.map(m => '<i class="rs-tl-dot ' + m.ch + (m.t <= R.clock ? ' done' : '') + (m.t <= j.t ? ' old' : '') + '" style="left:' + X(m.t) + '" title="' + h(keyName(m) + ', ' + E.fday(E.dayOf(m.t))) + '"></i>').join('');
     const drops = R.events.filter(e => e.type !== 'visit').map(e => '<i class="rs-tl-drop" style="left:' + X(e.t) + '" title="' + h(e.type === 'stop' ? 'Left at ' + STEP[e.step] : e.type) + '"></i>').join('');
     const visits = R.events.filter(e => e.type === 'visit').map(e => '<i class="rs-tl-visit" style="left:' + X(e.t) + '" title="Came back"></i>').join('');
+    const dl = last - E.dayOf(R.clock), dayN = E.dayOf(R.clock) - base + 1;
+    const top = '<div class="rs-tl-top"><b>' + (stopped() ? 'Messages stopped' : 'Day ' + dayN) + '</b><span>' + (dl < 0 ? 'Offer ended ' + E.fday(last) : left(dl)) + '</span></div>';
     const ticks = CHIPS.slice().reverse().map(n => '<button type="button" class="rs-tl-tick' + (R.daysLeft === n ? ' on' : '') + '" data-rs-days="' + n + '" aria-pressed="' + (R.daysLeft === n) + '" aria-label="' + n + ' days left when ' + h(fname()) + ' leaves">' + n + '</button>').join('');
-    return '<div class="rs-tl">' +
+    return '<div class="rs-tl">' + top +
       '<div class="rs-tl-bar"><span class="rs-tl-line"></span><span class="rs-tl-start">Left ' + E.fday(base) + '</span><span class="rs-tl-after" style="left:' + endX + '"></span><span class="rs-tl-end" style="left:' + endX + '">Ends ' + E.fday(last) + '</span>' +
-      drops + visits + dots + '<i class="rs-tl-now" style="left:' + X(R.clock) + '"><span>Now</span></i></div><div class="rs-tl-ticks"><span>Days left</span>' + ticks + '</div></div>';
+      drops + visits + dots + '<i class="rs-tl-now" style="left:' + X(R.clock) + '"></i></div></div>';
   }
   function panelHtml(w) {
     const pickBtns = PICKS.map(p => '<button type="button" class="rs-pick' + (R.pick === p[0] ? ' on' : '') + '" data-rs-pick="' + p[0] + '"><b>' + p[3] + '</b><span>' + CODE[p[0]] + '</span></button>').join('');
@@ -326,7 +329,7 @@
       const notes = mine.map(m => {
         const isNew = R.prev != null && m.t > R.prev, tag = hold(m), a = ico(m);
         const txt = m.ch === 'text' ? h(m.body) : m.ch === 'email' ? '<b>' + h(m.email[0]) + '</b> ' + h(m.email[1]) : m.human ? 'A Regional agent called about the offer.' : 'Decagon AI agent. It hands off to a live agent if answered.';
-        return '<button type="button" class="rs-notif' + (isNew ? ' fresh' : '') + '" data-rs-msg="' + m.id + '"><span class="rs-app ' + a[0] + '"><i class="bi ' + a[1] + '"></i><em class="rs-num">' + (plan.indexOf(m) + 1) + '</em></span><span class="rs-n">' +
+        return '<button type="button" class="rs-notif' + (isNew ? ' fresh' : '') + (m === mine[mine.length - 1] ? '' : ' mini') + '" data-rs-msg="' + m.id + '"><span class="rs-app ' + a[0] + '"><i class="bi ' + a[1] + '"></i><em class="rs-num">' + (plan.indexOf(m) + 1) + '</em></span><span class="rs-n">' +
           '<span class="rs-n-head"><b>' + (m.ch === 'call' ? 'Missed call · ' : '') + keyName(m) + '</b><em>' + after(m.t, j.t).replace(' after leaving', ' later') + '</em></span>' +
           (tag ? '<span class="rs-n-tag">' + h(tag) + '</span>' : '') + '<span class="rs-n-text">' + txt + '</span></span></button>';
       }).join('');
@@ -359,14 +362,12 @@
   }
   function callHtml(m) {
     if (!m) return '';
-    const steps = m.human
-      ? '<ol><li>A <b>Regional agent</b> calls 30 minutes after the drop-off.</li><li>' + h(chName(S.channel)) + ' leads may get agent calls before they accept Regional’s terms. Automated calls aren’t confirmed, so Decagon doesn’t call.</li></ol>'
-      : '<ol><li>The <b>Decagon AI agent</b> calls 30 minutes after the drop-off, together with Text 1.</li><li>If ' + h(fname()) + ' picks up, it hands the call to a <b>live agent</b> right away.</li><li>The link is already on the phone, so the agent helps finish online.</li></ol>' +
-        '<p class="rs-dim">Until Decagon is set up, agents make this call the next morning, soonest end date first.</p>';
+    const line = m.human ? 'A Regional agent called about the offer. ' + h(chName(S.channel)) + ' leads can get agent calls, but not automated ones, before they accept Regional’s terms.'
+      : 'The Decagon AI agent called, together with Text 1. If ' + h(fname()) + ' answers, it hands the call to a live agent.';
     return '<div class="rs-app-view"><div class="rs-bar"><button type="button" data-rs-back><i class="bi bi-chevron-left"></i> Recents</button></div>' +
-      '<div class="rs-call-card"><span class="rs-app rs-app-call big"><i class="bi bi-telephone-fill"></i></span><h4>Regional Finance</h4><p class="rs-dim">' + fdt(m.t) + ' · ' + keyName(m) + '</p>' + steps + '</div></div>';
+      '<div class="rs-call-card"><span class="rs-app rs-app-call big"><i class="bi bi-telephone-fill"></i></span><h4>Missed call</h4><p class="rs-dim">Regional Finance · ' + fdt(m.t) + '</p><p class="rs-call-line">' + line + '</p>' +
+      (m.human ? '' : '<p class="rs-dim rs-call-note">Until Decagon is live, agents make this call the next morning.</p>') + '</div></div>';
   }
-
 
   function wireUi() {
     const on = (sel, fn) => document.querySelectorAll(sel).forEach(x => x.onclick = e => { e.preventDefault(); fn(x, e); });

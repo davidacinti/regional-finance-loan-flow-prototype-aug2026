@@ -212,3 +212,17 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 .phone.rs-away .sticky-offer,.phone.rs-away [class*="sticky"]{display:none!important}
 .rs-path{margin:10px 12px 0;padding:8px 10px;border-radius:10px;background:#EEF3FA;color:#0D2240;font:500 12px/1.45 "Plus Jakarta Sans",system-ui,sans-serif}
 .rs-path b{display:block;font-size:11px;color:#595959;font-weight:700}.rs-path i{font-size:9px;color:#595959}.rs-path small{color:#595959}
+/* Clean phone (Dec 17 2026): newest message in full, earlier ones one line, two buttons */
+.rs-notif.mini{padding-top:7px;padding-bottom:7px}
+.rs-notif.mini .rs-n-text,.rs-notif.mini .rs-n-tag{display:none}
+.rs-notif.mini .rs-app{width:26px;height:26px;font-size:13px}
+.rs-notif.mini .rs-n-head b{font-size:12.5px;font-weight:600}
+.rs-notifs{gap:6px}
+.rs-ctl,.rs-ctl.dark{grid-template-columns:1fr 1.4fr}
+.rs-ctl.one{grid-template-columns:1fr}
+.rs-tl-top{margin-bottom:2px}
+.rs-tl-bar{height:42px}
+.rs-tl-now{bottom:18px}
+.rs-call-card h4{margin-bottom:2px}
+.rs-call-line{margin:14px 0 0;font-size:14px;line-height:1.5;text-align:center}
+.rs-call-note{margin-top:12px;font-size:12px;text-align:center}
