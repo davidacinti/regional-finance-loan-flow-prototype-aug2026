@@ -7,7 +7,7 @@
   if (typeof SIM === 'undefined' || typeof render !== 'function') return;
   const E = SIM, DAY = E.DAY;
   const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const PAGE_STEP = { offer: 'P1', bankIntro: 'DS03', bankPick: 'DS03', bankLogin: 'DS03', bankConnecting: 'DS03', bankSuccess: 'DS04', credit: 'DS04', funding: 'P4', sign: 'P4' };
+  const PAGE_STEP = { offer: 'P1', bankIntro: 'DS03', bankConsent: 'DS03', bankPick: 'DS03', bankLogin: 'DS03', bankConnecting: 'DS03', bankSuccess: 'DS04', credit: 'DS04', funding: 'P4', sign: 'P4' };
   const PRE_OFFER = ['confirmPhone', 'sms', 'review', 'knownConfirm', 'ready', 'checking', 'prequalLanding', 'reentry', 'offerCode', 'pqOpt3', 'pqDesign3', 'save', 'emailOtp'];
   const LATER = ['processing'];
   const RESUME = { P1: 'offer', DS03: 'bankIntro', DS04: 'credit', P4: 'funding' };

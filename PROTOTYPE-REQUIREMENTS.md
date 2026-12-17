@@ -185,8 +185,8 @@ Unknown-customer fields must start blank. The prototype does not know the custom
 - Include bank selection/search, a realistic fictional sign-in screen, an animated connection state, and account-success state.
 - Keep mobile browser behavior natural; do not simulate an operating-system keyboard.
 - Use clearly fictional/demo credential guidance.
-- The bank-link experience is temporary and is expected to be replaced by Plaid. Keep it aligned with the supplied mockups rather than expanding or redesigning it.
-- The bank success screen shows only the bank logo, success confirmation, Continue, Add more accounts, and Plaid attribution. Do not display a connected-account card, account name, or masked account number.
+- The bank link follows Plaid's own flow (Dec 17 2026), since Regional plans to replace Yodlee with Plaid: Verify with my bank opens Plaid's window with a consent screen (“Regional Finance uses Plaid to connect your account”), then Select your institution, Log in to the bank, Connecting and Success. Plaid's window uses black buttons and a plain layout, and the bank picked carries through to sign-in, connecting and success.
+- The bank success screen shows only the bank logo, success confirmation, Continue and Add another account. Do not display a connected-account card, account name, or masked account number.
 
 ## Funded screen
 
