@@ -37,10 +37,10 @@
     simOn = v; if (v) sessionStorage.setItem('rf-sim', '1'); else sessionStorage.removeItem('rf-sim');
     stopPlay();
     if (!v) { R = fresh(R); S.rsResume = null; S.rsCredit = false; if (S.page === 'rsEnded' || S.page === 'rsSurvey' || S.page === 'rsAccount') S.page = 'blank'; render(false); }
-    R.open = v && openPanel !== false; paint();
+    R.open = false; paint();
   }
   function fresh(keep) {
-    const k = keep || { daysLeft: 25, at: '14:10', endOk: false, rules: { shortRunway: true, holidays: true, lastChance: true }, details: false, open: docked() };
+    const k = keep || { daysLeft: 25, at: '14:10', endOk: false, rules: { shortRunway: true, holidays: true, lastChance: true }, details: false, open: false };
     return { daysLeft: k.daysLeft, at: k.at, endOk: k.endOk, rules: k.rules, details: k.details, open: k.open, pick: null,
       start: null, clock: null, prev: null, events: [], away: false, view: null, out: null };
   }
@@ -180,7 +180,7 @@
     else if (R.events.length && R.events[R.events.length - 1].t >= R.clock) R.clock += 10;
     R.events.push({ type: 'stop', step: w.step, t: R.clock, page: S.page, coded: !!R.coded });
     R.prev = R.clock; R.away = true; R.view = null;
-    if (!docked()) R.open = false;
+    R.open = false;
     compute(); paint(); top();
   }
   function quick(step) {
@@ -295,6 +295,7 @@
     panelEl.hidden = false;
     if (R.start != null && R.ckey !== contactKey()) compute();
     document.body.classList.toggle('rs-docked', docked());
+    if (!R.away) R.open = false;
     document.body.classList.toggle('rs-open', !!R.open);
     if (phoneEl) phoneEl.classList.toggle('rs-away', !!R.away);
     document.body.classList.toggle('rs-is-away', !!R.away);
@@ -481,7 +482,7 @@
     const on = (sel, fn) => document.querySelectorAll(sel).forEach(x => x.onclick = e => { e.preventDefault(); fn(x, e); });
     const msg = id => R.out && R.out.sent.find(y => y.id === +id);
     on('[data-rs-toggle]', () => { R.open = !R.open; paint(); });
-    on('[data-rs-open]', () => setSim(true));
+    on('[data-rs-open]', () => { setSim(true); start('known'); });
     on('[data-rs-close]', () => setSim(false));
     on('[data-rs-drop]', () => { if (!simOn) setSim(true, false); dropOff(); });
     on('[data-rs-pick]', x => quick(x.dataset.rsPick));
