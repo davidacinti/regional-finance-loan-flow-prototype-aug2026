@@ -120,6 +120,8 @@ Unknown-customer fields must start blank. The prototype does not know the custom
 - Every text and email link opens Re-entry ("Let’s take you back where you left off"), then the text code, then the furthest step the customer reached (`S.rsResume`; `S.rsCredit` lets a DS-04 return open the credit check directly). Lane D links open the prequal landing instead. A link after the offer's last day opens "Your pre-qualified offer has ended"; the survey email opens a one-question survey.
 - Rule switches (collapsed): short runway, holidays, last chance, and whether Aliya confirms the end date is still good. Reset or a new flow clears the simulation and keeps the settings.
 
+- Simple view (Dec 17 2026): the lock screen shows one status line ("Jordan left at Bank link · offer ends Jan 11"), plus a line for an affiliate lead with limited channels. Messages stack top to bottom in arrival order, numbered 1, 2, 3, each with how long after leaving it came. A dashed "Next" card shows what comes next and when. The panel asks two questions (where Jordan leaves, days left) and keeps time of day, the affiliate contact rules and the rule switches under "More settings". The app’s sticky bars are hidden while the lock screen shows.
+
 ## Authentication behavior
 
 - SMS OTP fields start empty.

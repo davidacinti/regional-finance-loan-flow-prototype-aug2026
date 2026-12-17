@@ -192,3 +192,21 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 .rs-contact em{font-style:normal;font-weight:700}.rs-contact em.y{color:#177245}.rs-contact em.n{color:#0D2240}.rs-contact em.u{color:#8A6D1E}
 .rs-tl-start{position:absolute;left:0;bottom:0;font-size:10.5px;color:#C9D6E8;white-space:nowrap}
 .rs-k{display:inline-block;width:8px;height:8px;margin:0 3px 0 6px;border-radius:50%;border:1.5px solid #C9D6E8;vertical-align:-1px}.rs-k.on{background:#C9D6E8}.rs-k.drop{width:3px;height:10px;border:0;border-radius:2px;background:#C79E33}
+/* Simple phone (Dec 17 2026): one status line, numbered messages in arrival order, a faded card for what comes next */
+.rs-ls-top{margin-bottom:8px}.rs-ls-time{font-size:52px}
+.rs-ls-line{margin:0 auto 10px;width:fit-content;max-width:100%;padding:6px 12px;border-radius:999px;background:#ffffff26;font:600 12.5px "Plus Jakarta Sans",system-ui,sans-serif;text-align:center}
+.rs-ls-limit{margin:-4px 0 10px;text-align:center;font:600 11.5px "Plus Jakarta Sans",system-ui,sans-serif;color:#F4ECD7}
+.rs-app{position:relative}
+.rs-num{position:absolute;top:-6px;left:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#fff;color:#0D2240;font:800 10.5px/17px "Plus Jakarta Sans",system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 1px 3px #0004}
+.rs-n-head b{font-size:13.5px}
+.rs-n-tag{margin:1px 0 2px;font-size:11.5px;font-weight:700;color:#8A6D1E}
+.rs-notif .rs-n-text{-webkit-line-clamp:2}
+.rs-notif.fresh .rs-n-text{-webkit-line-clamp:4}
+.rs-ghost{background:transparent!important;border:1.5px dashed #ffffffa6!important;box-shadow:none!important;color:#fff!important;cursor:default}
+.rs-ghost .rs-app{opacity:.55}.rs-ghost .rs-n-head em{color:#C9D6E8}.rs-ghost .rs-n-tag{color:#F4ECD7}
+.rs-tl{margin-bottom:6px}
+.rs-panel .rs-chips{margin:0}
+.rs-sub{display:block;margin:12px 0 4px;font-size:11.5px;font-weight:700;color:#595959}
+.rs-setup>.rs-opts{margin-top:8px}
+/* While the customer is away, the app behind the lock screen keeps its fixed bars out of sight. */
+.phone.rs-away .sticky-offer,.phone.rs-away [class*="sticky"]{display:none!important}
