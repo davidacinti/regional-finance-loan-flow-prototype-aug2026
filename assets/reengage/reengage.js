@@ -7,24 +7,24 @@
   if (typeof SIM === 'undefined' || typeof render !== 'function') return;
   const E = SIM, DAY = E.DAY;
   const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const PAGE_STEP = { offer: 'P1', bankIntro: 'DS03', bankPick: 'DS03', bankLogin: 'DS03', bankConnecting: 'DS03', bankSuccess: 'DS04', credit: 'DS04' };
+  const PAGE_STEP = { offer: 'P1', bankIntro: 'DS03', bankPick: 'DS03', bankLogin: 'DS03', bankConnecting: 'DS03', bankSuccess: 'DS04', credit: 'DS04', funding: 'P4', sign: 'P4' };
   const PRE_OFFER = ['confirmPhone', 'sms', 'review', 'knownConfirm', 'ready', 'checking', 'prequalLanding', 'reentry', 'offerCode', 'pqOpt3', 'pqDesign3', 'save', 'emailOtp'];
-  const LATER = ['processing', 'funding', 'sign'];
-  const RESUME = { P1: 'offer', DS03: 'bankIntro', DS04: 'credit' };
+  const LATER = ['processing'];
+  const RESUME = { P1: 'offer', DS03: 'bankIntro', DS04: 'credit', P4: 'funding' };
   // Before the first text code the customer has no session to come back to. A link then starts the flow over
   // (affiliate landing, or confirm phone). After it, a link opens Re-entry, the code, then the screen they left.
-  const PRE_CODE = ['confirmPhone', 'knownConfirm', 'sms', 'offerCode', 'prequalLanding', 'pqOpt3', 'pqDesign3', 'reentry', 'blank', 'rsEnded', 'rsSurvey'];
-  const RESUME_PAGE = { review: 'review', ready: 'ready', checking: 'ready' };
-  const PAGE_NAME = { confirmPhone: 'Confirm phone', knownConfirm: 'Confirm phone', sms: 'the text code', offerCode: 'Offer code', reentry: 'Re-entry', review: 'Review details', ready: 'Check offers', checking: 'Check offers', prequalLanding: 'Affiliate offer' };
-  const STEP = { LD: 'Affiliate offer', P1: 'Prequal offer page', DS03: 'Bank link', DS04: 'Final credit check' };
-  const CODE = { LD: 'Lane D', P1: 'DS-01', DS03: 'DS-03', DS04: 'DS-04' };
-  const RANK = { LD: 0, P1: 1, DS03: 2, DS04: 3 };
+  const PRE_CODE = ['confirmPhone', 'knownConfirm', 'sms', 'offerCode', 'prequalLanding', 'pqOpt3', 'pqDesign3', 'reentry', 'blank', 'rsEnded', 'rsSurvey', 'rsAccount'];
+  const RESUME_PAGE = { review: 'review', ready: 'ready', checking: 'ready', funding: 'funding', sign: 'sign' };
+  const PAGE_NAME = { confirmPhone: 'Confirm phone', knownConfirm: 'Confirm phone', sms: 'the text code', offerCode: 'Offer code', reentry: 'Re-entry', review: 'Review details', ready: 'Check offers', checking: 'Check offers', prequalLanding: 'Affiliate offer', funding: 'Choose funding', sign: 'Review and sign', funded: 'Funded' };
+  const STEP = { LD: 'Affiliate offer', P1: 'Prequal offer page', DS03: 'Bank link', DS04: 'Final credit check', P4: 'Approval', ONB: 'Onboarding' };
+  const CODE = { LD: 'Lane D', P1: 'DS-01', DS03: 'DS-03', DS04: 'DS-04', P4: 'P4', ONB: 'DS-08' };
+  const RANK = { LD: 0, P1: 1, DS03: 2, DS04: 3, P4: 4, ONB: 5 };
   // One-tap drop-offs: the flow to start and the pages to walk through before leaving.
-  const PICKS = [['LD', 'prequal', ['prequalLanding'], 'Affiliate offer'], ['P1', 'known', ['offer'], 'Offer page'], ['DS03', 'known', ['offer', 'bankIntro'], 'Bank link'], ['DS04', 'known', ['offer', 'bankIntro', 'bankSuccess', 'credit'], 'Credit check']];
+  const PICKS = [['LD', 'prequal', ['prequalLanding'], 'Affiliate offer'], ['P1', 'known', ['offer'], 'Offer page'], ['DS03', 'known', ['offer', 'bankIntro'], 'Bank link'], ['DS04', 'known', ['offer', 'bankIntro', 'bankSuccess', 'credit'], 'Credit check'], ['P4', 'known', ['offer', 'bankIntro', 'bankSuccess', 'credit', 'funding'], 'Approved'], ['ONB', 'known', ['offer', 'bankIntro', 'bankSuccess', 'credit', 'funding', 'sign', 'funded'], 'Funded']];
   const CHIPS = [2, 5, 10, 14, 25, 30];
   const TIMES = [['09:30', 'Morning'], ['14:10', 'Afternoon'], ['19:45', 'Evening'], ['22:30', 'Late night']];
   const KEYNAME = { T1: 'Text 1', T2: 'Text 2', T3: 'Text 3', T4: 'Text 4', T5: 'Text 5', E1: 'Email 1', E2: 'Email 2', E3: 'Email 3', CALL: 'Decagon AI call', SURVEY: 'Survey email' };
-  const keyName = m => (m.human ? 'Agent call' : (KEYNAME[m.key] || m.key)) + (m.short ? ' (short)' : '');
+  const keyName = m => (m.human ? 'Agent call' : (m.name || KEYNAME[m.key] || m.key)) + (m.short ? ' (short)' : '');
   const fdt = t => E.fwd(E.dayOf(t)) + ', ' + E.fday(E.dayOf(t)) + ' · ' + E.ftime(t);
   const today = () => { const d = new Date(); return E.dnum(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); };
   const fname = () => (S.customer && S.customer.firstName) || 'Jordan';
@@ -36,7 +36,7 @@
   function setSim(v, openPanel) {
     simOn = v; if (v) sessionStorage.setItem('rf-sim', '1'); else sessionStorage.removeItem('rf-sim');
     stopPlay();
-    if (!v) { R = fresh(R); S.rsResume = null; S.rsCredit = false; if (S.page === 'rsEnded' || S.page === 'rsSurvey') S.page = 'blank'; render(false); }
+    if (!v) { R = fresh(R); S.rsResume = null; S.rsCredit = false; if (S.page === 'rsEnded' || S.page === 'rsSurvey' || S.page === 'rsAccount') S.page = 'blank'; render(false); }
     R.open = v && openPanel !== false; paint();
   }
   function fresh(keep) {
@@ -57,10 +57,68 @@
     if (M.ai === 'yes') a.push('Decagon AI calls'); else if (M.human === 'yes') a.push('agent calls');
     return a.length === 3 ? 'every channel' : !a.length ? 'no reach-outs' : a.length === 1 ? a[0] + ' only' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   }
+  // P4 and onboarding are fixed schedules, built here instead of in the rules engine.
+  // P4: today's live approval email (board "Approval email · P4"): +30 min, then days 1, 3, 10, 17 and 24 at 10am,
+  // until the customer reaches the last screen. The approval expires 30 days after the hard pull.
+  // ONB: board "V1 · Onboarding campaign · DS-08". First payment 33 days after funding. No calls.
+  const CUSTOM = ['P4', 'ONB'];
+  const customStops = () => R.events.filter(e => e.type === 'stop' && CUSTOM.includes(e.step));
+  const customStop = () => customStops().slice(-1)[0];
+  const atD = (d, hh) => d * DAY + hh * 60;
+  const payAmt = () => { try { return typeof monthly === 'function' ? String(monthly()) : ''; } catch (e) { return ''; } };
+  function campaign(cs) {
+    const t0 = cs.t, d0 = E.dayOf(t0), list = [];
+    const add = (t, o) => list.push(Object.assign({ id: 9000 + list.length + (cs.step === 'ONB' ? 100 : 0), t, step: cs.step, custom: true, key: cs.step }, o));
+    if (cs.step === 'P4') {
+      const em = { ch: 'email', name: 'Approval email', email: ['Your loan is approved!', 'You’ve got our approval. Now give us yours.', 'Great news! Your loan has been approved.', 'Review and sign'], copy: 'Follow two easy steps to get your funds: choose your funding account, then e-sign your agreement.', fine: 'Service email to facilitate your loan application.' };
+      add(t0 + 30, Object.assign({ why: 'Today’s approval email · 30 min after approval' }, em));
+      [1, 3, 10, 17, 24].forEach(n => add(atD(d0 + n, 10), Object.assign({ why: 'Today’s approval email · day ' + n }, em)));
+      return { msgs: list, last: d0 + 30 };
+    }
+    const due = d0 + 33, ap = !!S.autopay, amt = payAmt(), dd = E.fday(due), link = E.SAMPLE.link;
+    const first = 'Your first payment' + (amt ? ' of ' + amt : '') + ' is due on ' + dd + '.';
+    const T = (t, body, title, why, line) => add(t, { ch: 'text', body: 'Regional Finance: ' + fname() + ', ' + body.replace('{DueDate}', dd) + ' ' + link, title, why, line: !!line });
+    const M = (t, subj, pre, copy, why, cta) => add(t, { ch: 'email', email: [subj, pre, subj, cta || 'Create your account'], copy, why, fine: 'Create your account at myaccount.regionalfinance.com or in the Regional Finance app.' });
+    const ready = ' Create your online account and turn on autopay, and your payments are made automatically, with no trip to the branch.';
+    if (ap) {
+      M(t0 + 60, 'Welcome to Regional Finance!', 'Your autopay is set up.', 'Your autopay is set up, so your payments will be made automatically on their due dates. Your next step is to create your online account or download the Regional Finance app. You’ll be able to check your balance, make an extra payment and manage your autopay anytime.', 'Day 0 welcome · autopay');
+      T(atD(due - 5, 10), 'autopay makes your first payment {DueDate}. Details:', 'Autopay is set', '5 days before the first due date', true);
+      M(atD(due - 5, 10), 'Your first payment is coming up', 'Autopay makes it on ' + dd + '.', 'Your first autopay payment' + (amt ? ' of ' + amt : '') + ' will be made on ' + dd + '. You don’t need to do anything. Create your online account or download the app to check your balance anytime.', '5 days before the first due date');
+    } else {
+      M(t0 + 60, 'Welcome to Regional Finance!', first, first + ' Your next step is to create your online account or download the Regional Finance app. You’ll be able to make payments, check your balance and set up autopay so you never miss a payment.', 'Day 0 welcome');
+      T(atD(d0 + 3, 10), 'your first payment is due {DueDate}. Turn on autopay:', 'Turn on autopay', 'About day 3', true);
+      M(atD(d0 + 3, 10), 'Get ready for your first payment', first, first + ready, 'About day 3');
+      T(atD(d0 + 14, 10), 'set up autopay once, and every payment goes out on its due date. Your first is due {DueDate}:', 'Never miss a payment', 'About day 14');
+      M(atD(d0 + 14, 10), 'Never miss a payment', first, first + ready, 'About day 14 · day 3 email, new subject');
+      T(atD(due - 5, 10), 'your first payment is due {DueDate}. Pay online in a few minutes, and turn on autopay while you\'re there:', 'Pay online', '5 days before the first due date');
+      M(atD(due - 5, 10), 'Your first payment is coming up', first, first + ' The easiest way to pay is online or in the Regional Finance app. While you’re there, you can turn on autopay so you never miss a payment.', '5 days before the first due date');
+      T(atD(due - 1, 10), 'your first payment is due tomorrow. Pay online in a few minutes:', 'Due tomorrow', '1 day before the first due date');
+      M(atD(due - 1, 10), 'Your first payment is due tomorrow', first, first + ' You can pay in a few minutes online or in the Regional Finance app.', '1 day before the first due date', 'Sign in or create your account');
+    }
+    const n = { text: 0, email: 0 }; list.forEach(m => { m.name = (m.ch === 'text' ? 'Text ' : 'Email ') + (++n[m.ch]); });
+    return { msgs: list, last: due };
+  }
   function compute() {
     if (R.start == null) { R.out = null; return; }
+    const cst = customStops(), cut = cst.length ? cst[0].t : Infinity;
+    const evs = R.events.filter(e => e.t < cut && !(e.type === 'stop' && CUSTOM.includes(e.step)) && e.type !== 'enrolled');
+    if (evs.some(e => e.type === 'stop')) computeEngine(evs); else { R.out = { sent: [], skipped: [], log: [], last: E.dayOf(R.start) + R.daysLeft }; R.ckey = contactKey(); }
+    if (!cst.length) return;
+    const out = R.out;
+    out.sent = out.sent.filter(m => m.t < cut); out.skipped = out.skipped.filter(m => (m.at || m.t) < cut); out.log = out.log.filter(e => e.t < cut);
+    cst.forEach((cs, i) => {
+      const nextT = i + 1 < cst.length ? cst[i + 1].t : Infinity, c = campaign(cs);
+      const stopAt = m => R.events.find(e => e.t < m.t && (e.type === 'optout' || (e.t >= cs.t && ((cs.step === 'P4' && e.type === 'booked') || (cs.step === 'ONB' && e.type === 'enrolled' && !S.autopay)))));
+      c.msgs.forEach(m => { if (m.t >= nextT) return; const st = stopAt(m); if (st) out.skipped.push(Object.assign({}, m, { at: m.t, rule: 'Stop', why: st.type === 'optout' ? 'Replied STOP' : st.type === 'booked' ? 'Reached the last screen' : 'Created an account and turned on autopay' })); else out.sent.push(m); });
+      out.log.push({ type: 'stop', step: cs.step, t: cs.t, note: 'Cadence ' + cs.step + ' starts' });
+      if (i === cst.length - 1) { out.last = c.last; out.kind = cs.step; }
+    });
+    R.events.forEach(e => { if (e.t >= cut && e.type !== 'stop') out.log.push({ type: e.type, t: e.t, note: '' }); });
+    out.sent.sort((a, b) => a.t - b.t); out.log.sort((a, b) => a.t - b.t);
+  }
+  function computeEngine(events) {
     const d0 = E.dayOf(R.start);
-    const sc = { source: source(), endDateIsLastDay: R.endOk, rules: R.rules, events: R.events.map(e => ({ type: e.type, step: e.step, t: e.t })) };
+    const sc = { source: source(), endDateIsLastDay: R.endOk, rules: R.rules, events: events.map(e => ({ type: e.type, step: e.step, t: e.t })) };
     const end = d0 + R.daysLeft + (R.endOk ? 0 : 1);
     if (sc.source === 'affiliate') { sc.offerDate = E.dstr(end - 30); sc.windowDays = 30; } else sc.endDate = E.dstr(end);
     E.SAMPLE.FirstName = fname();
@@ -82,7 +140,10 @@
   const later = () => R.out ? R.out.sent.filter(m => m.t > R.clock) : [];
   const furthest = () => R.events.filter(e => e.type === 'stop').reduce((a, e) => (a && RANK[a] >= RANK[e.step]) ? a : e.step, null);
   const lastStop = () => R.events.filter(e => e.type === 'stop').slice(-1)[0];
-  const stopped = () => R.events.find(e => ['booked', 'optout'].includes(e.type));
+  const stopped = () => { const cs = customStop(), onb = cs && cs.step === 'ONB'; return R.events.find(e => e.type === 'optout' || (e.type === 'booked' && !onb) || (e.type === 'enrolled' && onb && !S.autopay)); };
+  const stopWord = e => e.type === 'booked' ? 'booked the loan' : e.type === 'enrolled' ? 'turned on autopay' : 'replied STOP';
+  // What the clock runs to: the offer, the approval (P4) or the first payment (onboarding).
+  const kind = () => (R.out && R.out.kind) || '';
   const ended = () => R.out && E.dayOf(R.clock) > R.out.last;
   function journey() {
     const ps = R.out ? R.out.log.filter(e => e.type === 'stop' && /Cadence /.test(e.note)) : [];
@@ -93,15 +154,17 @@
   const hold = m => { const mv = (m.moves || []).slice(-1)[0] || ''; return /rule 7/.test(mv) ? 'held for quiet hours' : /rule 8/.test(mv) ? mv.replace(' (rule 8)', '').replace('Moved', 'moved') : m.exception ? 'second ' + m.ch + ' today: it answers the customer' : ''; };
   const after = (t, t0) => { const dd = E.dayOf(t) - E.dayOf(t0), mn = t - t0; return dd > 0 ? pl(dd, 'day') + ' after leaving' : mn < 60 ? mn + ' min after leaving' : pl(Math.round(mn / 60), 'hr') + ' after leaving'; };
   const when = t => { const dd = E.dayOf(t) - E.dayOf(R.clock); return (dd === 0 ? 'today' : dd === 1 ? 'tomorrow' : E.fwd(E.dayOf(t)) + ', ' + E.fday(E.dayOf(t))) + ' at ' + E.ftime(t); };
-  const left = dl => dl > 1 ? dl + ' days left on the offer' : dl === 1 ? '1 day left on the offer' : dl === 0 ? 'last day of the offer' : 'the offer has ended';
+  const left = dl => kind() === 'ONB' ? (dl > 1 ? dl + ' days to the first payment' : dl === 1 ? 'First payment due tomorrow' : dl === 0 ? 'First payment due today' : 'First payment was due') : (n => dl > 1 ? dl + ' days left on the ' + n : dl === 1 ? '1 day left on the ' + n : dl === 0 ? 'last day of the ' + n : 'the ' + n + ' has ended')(kind() === 'P4' ? 'approval' : 'offer');
+  const endWord = past => kind() === 'ONB' ? (past ? 'first payment was due ' : 'first payment due ') : kind() === 'P4' ? (past ? 'approval expired ' : 'approval expires ') : (past ? 'offer ended ' : 'offer ends ');
 
   // Where is the customer, and can they drop off here?
   function here() {
     const p = String(S.page || '');
-    if (p === 'rsEnded' || p === 'rsSurvey') return { ok: false, why: 'The offer has ended.' };
-    if (stopped()) return { ok: false, why: stopped().type === 'booked' ? 'Loan booked. Messages stopped.' : 'Replied STOP. Messages stopped.' };
-    if (p === 'funded') return { ok: false, why: 'Funded. Nothing to re-engage.' };
-    if (LATER.includes(p)) return { ok: false, why: 'Approved to funded has no V1 messages yet.' };
+    if (p === 'rsEnded' || p === 'rsSurvey' || p === 'rsAccount') return { ok: false, why: '' };
+    const cs = customStop();
+    if (p === 'funded') return cs && cs.step === 'ONB' ? { ok: false, why: 'Onboarding is running.' } : { ok: true, step: 'ONB' };
+    if (stopped()) return { ok: false, why: h(fname()) + ' ' + stopWord(stopped()) + '. Messages stopped.' };
+    if (LATER.includes(p)) return { ok: false, why: 'The hard pull is running.' };
     if (PAGE_STEP[p]) return { ok: true, step: PAGE_STEP[p] };
     if (/^aff:/.test(p)) return { ok: false, why: "Still on the partner's site. Regional can't message them yet." };
     if (S.flow === 'unknown') return { ok: false, why: 'New customers join the journey once they see an offer.' };
@@ -124,7 +187,8 @@
     const p = PICKS.find(x => x[0] === step); if (!p) return;
     stopPlay();
     const keep = { daysLeft: R.daysLeft, at: R.at, endOk: R.endOk, rules: R.rules, details: R.details, open: R.open };
-    start(p[1]); R = fresh(keep); R.pick = step;
+    const ap = S.autopay;
+    start(p[1]); R = fresh(keep); R.pick = step; if (step === 'ONB') S.autopay = ap;
     p[2].forEach(pg => go(pg));
     dropOff();
   }
@@ -161,12 +225,13 @@
     const resume = RESUME_PAGE[st.page] || RESUME[step] || 'offer';
     return { step, first: 'reentry', resume, path: ['Re-entry', 'Text code', PAGE_NAME[resume] || STEP[step]] };
   }
-  const pathHtml = () => { if (R.start == null || ended() || stopped()) return ''; const r = route(); return '<p class="rs-path"><b>The link opens</b> ' + r.path.map(h).join(' <i class="bi bi-chevron-right" aria-hidden="true"></i> ') + (R.coded ? '' : '<br><small>No code entered yet, so the flow starts over</small>') + '</p>'; };
+  const pathHtml = () => { if (kind() === 'ONB' && !stopped()) return '<p class="rs-path"><b>The link opens</b> Create your online account <i class="bi bi-chevron-right" aria-hidden="true"></i> Turn on autopay<br><small>myaccount.regionalfinance.com</small></p>'; if (R.start == null || ended() || stopped()) return ''; const r = route(); return '<p class="rs-path"><b>The link opens</b> ' + r.path.map(h).join(' <i class="bi bi-chevron-right" aria-hidden="true"></i> ') + (R.coded ? '' : '<br><small>No code entered yet, so the flow starts over</small>') + '</p>'; };
   function openLink(m) {
     stopPlay(); R.away = false; R.view = null;
     if (m.key === 'SURVEY') { S.page = 'rsSurvey'; S.rsAnswer = null; render(); return; }
     R.events.push({ type: 'visit', t: R.clock });
     compute();
+    if (kind() === 'ONB') { S.page = 'rsAccount'; render(); return; }
     if (ended()) { S.page = 'rsEnded'; render(); return; }
     const r = route();
     S.sms = false; S.hist = []; S.rsResume = r.resume; S.rsCredit = r.step === 'DS04'; if (r.step === 'DS04') S.bank = true;
@@ -177,19 +242,26 @@
   const baseRender = render;
   render = function (shouldScroll = true) {
     if (S.page === 'blank' && R.start != null) { stopPlay(); R = fresh(R); }
-    if (S.page === 'rsEnded' || S.page === 'rsSurvey') { baseRender(shouldScroll); app.innerHTML = S.page === 'rsEnded' ? endedPage() : surveyPage(); wireApp(); paint(); return; }
+    if (S.page === 'rsEnded' || S.page === 'rsSurvey' || S.page === 'rsAccount') { baseRender(shouldScroll); app.innerHTML = S.page === 'rsEnded' ? endedPage() : S.page === 'rsAccount' ? accountPage() : surveyPage(); wireApp(); paint(); return; }
     baseRender(shouldScroll);
     if (S.flow && !PRE_CODE.includes(S.page) && !/^aff:/.test(String(S.page))) R.coded = true;
     if (S.page === 'blank') { const b = app.querySelector('.body'); if (b && !b.querySelector('[data-rs-open]')) b.insertAdjacentHTML('beforeend', '<div class="flow-choice rs-choice"><button class="btn-main" data-rs-open type="button"><i class="bi bi-broadcast" aria-hidden="true"></i> Re-engagement simulator</button><p>Drop off at any step and watch the texts, emails and Decagon AI calls play out on the phone.</p></div>'); }
     if (S.page === 'sms' && S.rsResume) app.querySelectorAll('[data-go]').forEach(b => { if (/verify/i.test(b.textContent)) b.dataset.go = S.rsResume; });
     if (S.rsResume && S.page === S.rsResume) { S.rsResume = null; setTimeout(() => { S.rsCredit = false; }); }
-    if (S.page === 'funded' && R.start != null && !stopped()) { R.events.push({ type: 'booked', t: R.clock + 5 }); compute(); }
+    if (S.page === 'funded' && R.start != null && !stopped() && !R.events.some(e => e.type === 'booked')) { R.events.push({ type: 'booked', t: R.clock + 5 }); compute(); }
     paint();
   };
   const baseStart = start;
   start = function (f) { stopPlay(); R = fresh(R); S.rsResume = null; S.rsCredit = false; baseStart(f); paint(); };
 
+  function accountPage() {
+    const due = R.out ? E.fday(R.out.last) : '', amt = payAmt();
+    if (R.events.some(e => e.type === 'enrolled')) return '<div class="body center rs-page"><i class="bi bi-check-circle-fill rs-page-ok" aria-hidden="true"></i><h1 class="title">You’re all set, ' + h(fname()) + '</h1><p class="sub">' + (S.autopay ? 'Your online account is ready. Autopay makes your first payment on ' + h(due) + '.' : 'Autopay is on. Your first payment' + (amt ? ' of ' + h(amt) : '') + ' goes out on ' + h(due) + '.') + '</p></div>';
+    return '<div class="body center rs-page"><p class="rs-acct-url"><i class="bi bi-lock-fill" aria-hidden="true"></i> myaccount.regionalfinance.com</p><h1 class="title">Create your<br>online account</h1><p class="sub">Make payments, check your balance and manage autopay. You’ll need your name, date of birth and the last 4 of your SSN.</p>' +
+      (S.autopay ? '' : '<p class="rs-acct-ap"><i class="bi bi-toggle-on" aria-hidden="true"></i> Turn on autopay</p>') + '<button class="btn-main" data-rs-enroll>' + (S.autopay ? 'Create my account' : 'Create account and turn on autopay') + '</button></div>';
+  }
   function endedPage() {
+    if (kind() === 'P4') return '<div class="body center rs-page"><h1 class="title">Your loan approval<br>has expired</h1><p class="sub">Your approval was good through ' + h(E.fday(R.out.last)) + '. You can apply again, and checking your options won’t affect your credit score.</p><button class="btn-main" data-start="unknown">Check my options</button></div>';
     return '<div class="body center rs-page"><h1 class="title">Your pre-qualified<br>offer has ended</h1><p class="sub">Your offer was good through ' + h(R.out ? E.fday(R.out.last) : '') + '. You may still qualify for a loan, and checking your options won’t affect your credit score.</p>' +
       '<button class="btn-main" data-start="unknown">Check my options</button></div>';
   }
@@ -202,6 +274,7 @@
   function wireApp() {
     app.querySelectorAll('[data-start]').forEach(x => x.onclick = () => start(x.dataset.start));
     app.querySelectorAll('[data-rs-answer]').forEach(x => x.onclick = () => { S.rsAnswer = x.dataset.rsAnswer; render(); });
+    app.querySelectorAll('[data-rs-enroll]').forEach(x => x.onclick = () => { R.events.push({ type: 'enrolled', t: R.clock }); compute(); render(); });
   }
 
   // ---- panel, floating buttons, phone lock screen ----
@@ -215,7 +288,7 @@
       ['rs-docked', 'rs-open', 'rs-is-away'].forEach(c => document.body.classList.remove(c));
       if (phoneEl) phoneEl.classList.remove('rs-away');
       const w0 = here();
-      fab.innerHTML = w0.ok ? '<button type="button" class="rs-fab-drop" data-rs-drop><i class="bi bi-box-arrow-left" aria-hidden="true"></i><span>Drop off here<small>' + (w0.step === 'LD' && contact() ? 'Starts the Affiliate offer journey: ' + allowed(contact()) : 'Starts the ' + STEP[w0.step] + ' journey') + '</small></span></button>' : '';
+      fab.innerHTML = w0.ok ? dropBtn(w0) : '';
       panelEl.hidden = true; panelEl.innerHTML = ''; lock.hidden = true;
       wireUi(); return;
     }
@@ -226,7 +299,7 @@
     if (phoneEl) phoneEl.classList.toggle('rs-away', !!R.away);
     document.body.classList.toggle('rs-is-away', !!R.away);
     const w = here(), canLeave = !w.ok && R.start != null && !R.away;
-    fab.innerHTML = R.away ? '' : w.ok ? '<button type="button" class="rs-fab-drop" data-rs-drop><i class="bi bi-box-arrow-left" aria-hidden="true"></i><span>Drop off here<small>' + (R.start == null && w.step === 'LD' && contact() ? 'Starts the Affiliate offer journey: ' + allowed(contact()) : R.out && !ended() && RANK[journey().step] >= RANK[w.step] ? 'The ' + STEP[journey().step] + ' journey keeps going' : 'Starts the ' + STEP[w.step] + ' journey') + '</small></span></button>'
+    fab.innerHTML = R.away ? '' : w.ok ? dropBtn(w)
       : canLeave ? '<button type="button" class="rs-fab-drop" data-rs-leave><i class="bi bi-phone" aria-hidden="true"></i><span>Close the app<small>Back to the phone</small></span></button>' : '';
     panelEl.innerHTML = panelHtml(w);
     lock.hidden = !R.away;
@@ -237,11 +310,22 @@
   }
   addEventListener('resize', () => { if (docked() !== document.body.classList.contains('rs-docked')) paint(); });
 
+  function dropBtn(w) {
+    const b = (ic, t, sub) => '<button type="button" class="rs-fab-drop" data-rs-drop><i class="bi ' + ic + '" aria-hidden="true"></i><span>' + t + '<small>' + h(sub) + '</small></span></button>';
+    if (w.step === 'ONB') return b('bi-check2-circle', 'Funded: start onboarding', 'Welcome to first payment · ' + (S.autopay ? 'autopay on' : 'no autopay'));
+    const c = w.step === 'LD' ? contact() : null, live = R.start != null && R.out && !ended();
+    const sub = live && RANK[journey().step] >= RANK[w.step] ? 'The ' + STEP[journey().step] + ' journey keeps going'
+      : c && allowed(c) === 'no reach-outs' ? 'No outreach allowed for ' + chName(c.ch) + ' leads'
+      : c ? 'Starts the Affiliate offer journey: ' + allowed(c)
+      : w.step === 'P4' ? 'Starts today’s approval emails' : 'Starts the ' + STEP[w.step] + ' journey';
+    return b('bi-box-arrow-left', 'Drop off here', sub);
+  }
   function controls(dark) {
     const nxt = later()[0] && !stopped(), cls = 'rs-ctl' + (dark ? ' dark' : '');
     if (nxt || timer) return '<div class="' + cls + '"><button type="button" class="rs-play" data-rs-play><i class="bi ' + (timer ? 'bi-pause-fill' : 'bi-play-fill') + '" aria-hidden="true"></i> ' + (timer ? 'Pause' : 'Play') + '</button>' +
       '<button type="button" data-rs-next' + (timer ? ' disabled' : '') + '>Next message <i class="bi bi-chevron-right" aria-hidden="true"></i></button></div>';
-    if (R.start != null && !stopped() && !ended()) return '<div class="' + cls + ' one"><button type="button" class="rs-play" data-rs-day>Next day <i class="bi bi-chevron-right" aria-hidden="true"></i></button></div>';
+    if (R.start != null && !stopped() && !ended()) return !R.out.sent.some(m => m.t > journey().t) ? '<div class="' + cls + ' one"><button type="button" class="rs-play" data-rs-skip>Skip to the ' + (kind() === 'ONB' ? 'first payment' : kind() === 'P4' ? 'approval end' : 'offer end') + ' <i class="bi bi-chevron-double-right" aria-hidden="true"></i></button></div>'
+      : '<div class="' + cls + ' one"><button type="button" class="rs-play" data-rs-day>Next day <i class="bi bi-chevron-right" aria-hidden="true"></i></button></div>';
     return '';
   }
   // Which channels the Affiliate offer journey may use: set by the affiliate (lead-contact-rules nugget, Dec 7 2026).
@@ -270,10 +354,10 @@
     const drops = R.events.filter(e => e.type !== 'visit').map(e => '<i class="rs-tl-drop" style="left:' + X(e.t) + '" title="' + h(e.type === 'stop' ? 'Left at ' + STEP[e.step] : e.type) + '"></i>').join('');
     const visits = R.events.filter(e => e.type === 'visit').map(e => '<i class="rs-tl-visit" style="left:' + X(e.t) + '" title="Came back"></i>').join('');
     const dl = last - E.dayOf(R.clock), dayN = E.dayOf(R.clock) - base + 1;
-    const top = '<div class="rs-tl-top"><b>' + (stopped() ? 'Messages stopped' : 'Day ' + dayN) + '</b><span>' + (dl < 0 ? 'Offer ended ' + E.fday(last) : left(dl)) + '</span></div>';
+    const top = '<div class="rs-tl-top"><b>' + (stopped() ? 'Messages stopped' : 'Day ' + dayN) + '</b><span>' + (dl < 0 ? (w => w[0].toUpperCase() + w.slice(1))(endWord(true)) + E.fday(last) : left(dl)) + '</span></div>';
     const ticks = CHIPS.slice().reverse().map(n => '<button type="button" class="rs-tl-tick' + (R.daysLeft === n ? ' on' : '') + '" data-rs-days="' + n + '" aria-pressed="' + (R.daysLeft === n) + '" aria-label="' + n + ' days left when ' + h(fname()) + ' leaves">' + n + '</button>').join('');
     return '<div class="rs-tl">' + top +
-      '<div class="rs-tl-bar"><span class="rs-tl-line"></span><span class="rs-tl-start">Left ' + E.fday(base) + '</span><span class="rs-tl-after" style="left:' + endX + '"></span><span class="rs-tl-end" style="left:' + endX + '">Ends ' + E.fday(last) + '</span>' +
+      '<div class="rs-tl-bar"><span class="rs-tl-line"></span><span class="rs-tl-start">' + (kind() === 'ONB' && customStops().length === 1 && !R.events.some(e => e.type === 'stop' && !CUSTOM.includes(e.step)) ? 'Funded ' : 'Left ') + E.fday(base) + '</span><span class="rs-tl-after" style="left:' + endX + '"></span><span class="rs-tl-end" style="left:' + endX + '">' + (kind() === 'ONB' ? 'Due ' : kind() === 'P4' ? 'Expires ' : 'Ends ') + E.fday(last) + '</span>' +
       drops + visits + dots + '<i class="rs-tl-now" style="left:' + X(R.clock) + '"></i></div></div>';
   }
   function panelHtml(w) {
@@ -282,7 +366,9 @@
     let html = '<header class="rs-head"><div><h2>Re-engagement simulator</h2></div><button type="button" class="rs-close" data-rs-close>Close simulator</button>' + '<button type="button" class="rs-x" data-rs-toggle aria-label="Close">×</button>' + '</header>' +
       '<section class="rs-sec"><h3 class="rs-h">1 · Where does ' + h(fname()) + ' leave the app?</h3><div class="rs-picks">' + pickBtns + '</div>' +
       '<p class="rs-hint">Or tap <b>Drop off here</b> on any step in the app.' + (w.ok || R.away || !w.why ? '' : ' ' + h(w.why)) + '</p></section>' +
-      '<section class="rs-sec"><h3 class="rs-h">2 · How many days are left on the offer?</h3>' + chipsHtml(false) + '</section>';
+      (((customStop() || {}).step || R.pick) === 'P4' ? '<section class="rs-sec"><h3 class="rs-h">2 · The approval</h3><p class="rs-hint">Lasts 30 days from the hard pull. Today’s approval email goes 30 minutes after approval, then on days 1, 3, 10, 17 and 24, and stops once ' + h(fname()) + ' reaches the last screen.</p></section>'
+        : ((customStop() || {}).step || R.pick) === 'ONB' ? '<section class="rs-sec"><h3 class="rs-h">2 · Autopay</h3><label class="rs-check"><input type="checkbox" data-rs-autopay' + (S.autopay ? ' checked' : '') + '> ' + h(fname()) + ' turned on autopay when signing</label><p class="rs-hint">No autopay: 5 emails and 4 texts until ' + h(fname()) + ' creates an account and turns on autopay. Autopay: 2 emails and 1 text. No calls. First payment 33 days after funding.</p></section>'
+        : '<section class="rs-sec"><h3 class="rs-h">2 · How many days are left on the offer?</h3>' + chipsHtml(false) + '</section>');
     const more = '<details class="rs-setup"' + (R.moreOpen ? ' open' : '') + ' data-rs-more><summary>More settings</summary><div class="rs-opts"><label><span>Time ' + h(fname()) + ' leaves</span>' + sel('data-rs-at', TIMES, R.at) + '</label></div>' +
       contactHtml() + rulesHtml() + '</details>';
     if (R.start == null) return html + more;
@@ -306,7 +392,7 @@
     for (const it of items) {
       const d = E.dayOf(it.t);
       if (d !== day) { day = d; const dl = R.out.last - d, hol = E.holidayName(d); out.push('<li class="rs-dh' + (d > E.dayOf(R.clock) ? ' fut' : '') + '"><b>' + E.fwd(d) + ', ' + E.fday(d) + '</b><span>' + (hol ? hol + ' · ' : '') + (dl > 0 ? dl + ' days left' : dl === 0 ? 'Last day of the offer' : 'Offer ended') + '</span></li>'); }
-      if (it.ev) { const e = it.ev; out.push('<li class="rs-it ev"><i class="bi ' + (e.type === 'stop' ? 'bi-box-arrow-left' : e.type === 'visit' ? 'bi-arrow-return-right' : e.type === 'booked' ? 'bi-check-circle' : 'bi-slash-circle') + '"></i><span class="rs-tm">' + E.ftime(e.t) + '</span><span class="rs-tx"><b>' + (e.type === 'stop' ? 'Drops off at ' + STEP[e.step] + (/Rule 1 · progress/.test(e.note) ? ' · new journey' : '') : e.type === 'visit' ? 'Taps a link and comes back' : e.type === 'booked' ? 'Books the loan' : 'Replies STOP') + '</b>' + (R.details ? '<small>' + h(e.note) + '</small>' : '') + '</span></li>'); continue; }
+      if (it.ev) { const e = it.ev; out.push('<li class="rs-it ev"><i class="bi ' + (e.type === 'stop' ? 'bi-box-arrow-left' : e.type === 'visit' ? 'bi-arrow-return-right' : e.type === 'booked' || e.type === 'enrolled' ? 'bi-check-circle' : 'bi-slash-circle') + '"></i><span class="rs-tm">' + E.ftime(e.t) + '</span><span class="rs-tx"><b>' + (e.type === 'stop' ? (e.step === 'ONB' ? 'Loan funded · onboarding starts' : e.step === 'P4' ? 'Approved · leaves before signing' : 'Drops off at ' + STEP[e.step] + (/Rule 1 · progress/.test(e.note) ? ' · new journey' : '')) : e.type === 'visit' ? 'Taps a link and comes back' : e.type === 'booked' ? 'Books the loan' : e.type === 'enrolled' ? 'Creates an online account' + (S.autopay ? '' : ' and turns on autopay') : 'Replies STOP') + '</b>' + (R.details ? '<small>' + h(e.note) + '</small>' : '') + '</span></li>'); continue; }
       if (it.sk) { out.push('<li class="rs-it sk"><i class="bi bi-dash-circle"></i><span class="rs-tm">' + E.ftime(it.t) + '</span><span class="rs-tx"><b>' + keyName(it.sk) + ' skipped</b><small>' + h(it.sk.why) + ' (' + h(it.sk.rule) + ')</small></span></li>'); continue; }
       const m = it.m, done = m.t <= R.clock, ic = m.ch === 'text' ? 'bi-chat-fill' : m.ch === 'email' ? 'bi-envelope-fill' : 'bi-telephone-fill';
       const label = m.ch === 'text' ? m.title : m.ch === 'email' ? m.email[0] : 'Hands off to a live agent if answered';
@@ -337,22 +423,27 @@
     else {
       const nx = later()[0], nxs = nx ? later().filter(m => m.t === nx.t) : [];
       const ct = j.step === 'LD' ? contact() : null;
-      const line = stopped() ? h(fname()) + (stopped().type === 'booked' ? ' booked the loan · messages stopped' : ' replied STOP · messages stopped')
-        : h(fname()) + (j.n > 1 ? ' left again, at ' : ' left at ') + (PAGE_NAME[(lastStop() || {}).page] || STEP[j.step]) + ' · ' + (dl < 0 ? 'offer ended ' : 'offer ends ') + E.fday(R.out.last);
-      const limit = ct && allowed(ct) !== 'every channel' ? '<p class="rs-ls-limit">' + h(chName(ct.ch)) + ' lead: ' + h(allowed(ct)) + ' until ' + h(fname()) + ' accepts Regional’s terms</p>' : '';
+      const line = stopped() ? h(fname()) + ' ' + stopWord(stopped()) + ' · messages stopped'
+        : j.step === 'ONB' ? h(fname()) + '’s loan is funded · ' + endWord(dl < 0) + E.fday(R.out.last)
+        : h(fname()) + (j.n > 1 && j.step !== 'P4' ? ' left again, at ' : ' left at ') + (PAGE_NAME[(lastStop() || {}).page] || STEP[j.step]) + ' · ' + endWord(dl < 0) + E.fday(R.out.last);
+      const none = !!ct && allowed(ct) === 'no reach-outs';
+      const limit = ct && !none && allowed(ct) !== 'every channel' ? '<p class="rs-ls-limit">' + h(chName(ct.ch)) + ' lead: ' + h(allowed(ct)) + ' until ' + h(fname()) + ' accepts Regional’s terms</p>' : '';
       const ico = m => m.ch === 'text' ? ['rs-app-text', 'bi-chat-fill'] : m.ch === 'email' ? ['rs-app-mail', 'bi-envelope-fill'] : ['rs-app-call', 'bi-telephone-fill'];
+      const pv = (m, soon) => m.ch === 'text' ? h(m.body) : m.ch === 'email' ? '<b>' + h(m.email[0]) + '</b> ' + h(m.email[1]) : m.human ? 'A Regional agent ' + (soon ? 'calls' : 'called') + ' about the offer.' : 'Decagon AI agent. It hands off to a live agent if answered.';
+      const lastT = mine.length ? mine[mine.length - 1].t : null;
       const notes = mine.map(m => {
-        const isNew = R.prev != null && m.t > R.prev, tag = hold(m), a = ico(m);
-        const txt = m.ch === 'text' ? h(m.body) : m.ch === 'email' ? '<b>' + h(m.email[0]) + '</b> ' + h(m.email[1]) : m.human ? 'A Regional agent called about the offer.' : 'Decagon AI agent. It hands off to a live agent if answered.';
-        return '<button type="button" class="rs-notif' + (isNew ? ' fresh' : '') + (m === mine[mine.length - 1] ? '' : ' mini') + '" data-rs-msg="' + m.id + '"><span class="rs-app ' + a[0] + '"><i class="bi ' + a[1] + '"></i><em class="rs-num">' + (plan.indexOf(m) + 1) + '</em></span><span class="rs-n">' +
+        const isNew = R.prev != null && m.t > R.prev, tag = hold(m), a = ico(m), txt = pv(m);
+        return '<button type="button" class="rs-notif' + (isNew ? ' fresh' : '') + (m.t === lastT ? '' : ' mini') + '" data-rs-msg="' + m.id + '"><span class="rs-app ' + a[0] + '"><i class="bi ' + a[1] + '"></i><em class="rs-num">' + (plan.indexOf(m) + 1) + '</em></span><span class="rs-n">' +
           '<span class="rs-n-head"><b>' + (m.ch === 'call' ? 'Missed call · ' : '') + keyName(m) + '</b><em>' + after(m.t, j.t).replace(' after leaving', ' later') + '</em></span>' +
           (tag ? '<span class="rs-n-tag">' + h(tag) + '</span>' : '') + '<span class="rs-n-text">' + txt + '</span></span></button>';
       }).join('');
-      const nxt = !stopped() && nx && dl >= 0 ? '<div class="rs-notif rs-ghost"><span class="rs-app ' + ico(nx)[0] + '"><i class="bi ' + ico(nx)[1] + '"></i></span><span class="rs-n"><span class="rs-n-head"><b>Next: ' + nxs.map(keyName).join(' and ') + '</b><em>' + h(when(nx.t)) + '</em></span>' + (hold(nx) ? '<span class="rs-n-tag">' + h(hold(nx)) + '</span>' : '') + '</span></div>' : '';
+      const nxt = !stopped() && nx && dl >= 0 ? '<div class="rs-notif rs-ghost"><span class="rs-app ' + ico(nx)[0] + '"><i class="bi ' + ico(nx)[1] + '"></i></span><span class="rs-n"><span class="rs-n-head"><b>Next: ' + nxs.map(keyName).join(' and ') + '</b><em>' + h(when(nx.t)) + '</em></span>' + (hold(nx) ? '<span class="rs-n-tag">' + h(hold(nx)) + '</span>' : '') + nxs.map(m => '<span class="rs-n-text rs-n-pv">' + (nxs.length > 1 ? '<i>' + keyName(m) + '</i> ' : '') + pv(m, true) + '</span>').join('') + '</span></div>' : '';
       body = '<div class="rs-ls"><div class="rs-ls-top"><div class="rs-ls-date">' + long + '</div><div class="rs-ls-time">' + E.ftime(R.clock).replace(/(am|pm)$/, '') + '</div></div>' +
-        '<p class="rs-ls-line"><i class="bi bi-box-arrow-left" aria-hidden="true"></i> ' + line + '</p>' + limit +
+        '<p class="rs-ls-line"><i class="bi ' + (j.step === 'ONB' && !stopped() ? 'bi-check-circle' : 'bi-box-arrow-left') + '" aria-hidden="true"></i> ' + line + '</p>' + limit +
         (notes || nxt ? '<div class="rs-notifs">' + notes + nxt + '</div>' : '') +
-        (!mine.length ? '<p class="rs-ls-empty">' + (!plan.length ? 'Nothing will arrive. Tap <b>+1 day</b> to watch the offer run out.' : 'Press <b>Play</b> to see what Regional sends.') + '</p>' : '') + '</div>';
+        (!mine.length ? (none && !plan.length ? '<div class="rs-none"><span class="rs-none-ic"><i class="bi bi-bell-slash-fill" aria-hidden="true"></i></span><b>No outreach for this lead</b><p>' + h(chName(ct.ch)) + ' doesn’t let Regional text, email or call its leads until they accept Regional’s terms. ' + h(fname()) + ' comes back only on their own.</p>' +
+            '<div class="rs-none-ch"><span><i class="bi bi-chat-fill" aria-hidden="true"></i>Texts off</span><span><i class="bi bi-envelope-fill" aria-hidden="true"></i>Emails off</span><span><i class="bi bi-telephone-fill" aria-hidden="true"></i>Calls off</span></div></div>'
+          : '<p class="rs-ls-empty">' + (!plan.length ? 'Nothing more arrives before the ' + (kind() === 'ONB' ? 'first payment' : kind() === 'P4' ? 'approval ends' : 'offer ends') + '.' : 'Press <b>Play</b> to see what Regional sends.') + '</p>') : '') + '</div>';
     }
     return '<div class="rs-screen">' + body + '</div>' + dock;
   }
@@ -372,8 +463,8 @@
     return '<div class="rs-app-view"><div class="rs-bar"><button type="button" data-rs-back><i class="bi bi-chevron-left"></i> Inbox</button></div>' +
       '<div class="rs-mail-meta"><b>Regional Finance</b><em>' + fdt(m.t) + '</em><h4>' + h(subj) + '</h4><p>' + h(pre) + '</p></div>' +
       '<div class="rs-mail-card"><img src="assets/rf-logo.svg" alt="Regional Finance" class="rs-mail-logo"><h5>' + h(head) + '</h5>' +
-      (m.key === 'SURVEY' ? '<p>Tap below to answer. It takes 10 seconds.</p>' : '<p>Pick up right where you left off. It only takes a few minutes, 100% online.</p>') +
-      '<button type="button" class="rs-mail-btn" data-rs-link="' + m.id + '">' + h(cta) + '</button><p class="rs-mail-fine">Checking your offer won’t affect your credit score. You can unsubscribe at any time.</p></div>' + (m.key === 'SURVEY' ? '' : pathHtml()) + '</div>';
+      (m.copy ? '<p>' + h(m.copy) + '</p>' : m.key === 'SURVEY' ? '<p>Tap below to answer. It takes 10 seconds.</p>' : '<p>Pick up right where you left off. It only takes a few minutes, 100% online.</p>') +
+      '<button type="button" class="rs-mail-btn" data-rs-link="' + m.id + '">' + h(cta) + '</button><p class="rs-mail-fine">' + h(m.fine || 'Checking your offer won’t affect your credit score. You can unsubscribe at any time.') + '</p></div>' + (m.key === 'SURVEY' ? '' : pathHtml()) + '</div>';
   }
   function callHtml(m) {
     if (!m) return '';
@@ -398,6 +489,8 @@
     on('[data-rs-play]', () => play());
     on('[data-rs-next]', () => { stopPlay(); nextMsg(); });
     on('[data-rs-day]', () => { stopPlay(); advance(R.clock + DAY); });
+    on('[data-rs-skip]', () => { stopPlay(); advance(atD(R.out.last + 1, 9)); });
+    const apb = panelEl.querySelector('[data-rs-autopay]'); if (apb) apb.onchange = () => { stopPlay(); S.autopay = apb.checked; compute(); paint(); };
     on('[data-rs-msg]', x => { const m = msg(x.dataset.rsMsg); if (m) openMsg(m); });
     on('[data-rs-back]', () => { R.view = null; paint(); });
     on('[data-rs-link]', x => { const m = msg(x.dataset.rsLink); if (m) openLink(m); });

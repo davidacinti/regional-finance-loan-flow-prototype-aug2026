@@ -231,3 +231,20 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 .rs-head{align-items:center}
 .rs-close{margin-left:auto;border:1.5px solid #D5DBE3;border-radius:999px;background:#fff;padding:5px 12px;color:#0D2240;font:600 12px "Plus Jakarta Sans",system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .rs-close:hover{border-color:#2A71D4;color:#2A71D4}
+/* Previews (Dec 17 2026): messages that arrive together show in full, earlier ones keep one line, Next shows what's coming */
+.rs-notif:not(.mini) .rs-n-text{-webkit-line-clamp:4}
+.rs-notif.mini .rs-n-text{display:-webkit-box;-webkit-line-clamp:1;font-size:12px;opacity:.7}
+.rs-notif.mini .rs-n-text b{font-weight:600}
+.rs-ghost .rs-n-text{color:#E6EDF7;-webkit-line-clamp:2!important;font-size:12.5px;margin-top:2px}
+.rs-ghost .rs-n-text i{font-style:normal;font-weight:700;color:#fff}
+/* No outreach allowed */
+.rs-none{margin:22px 6px 0;padding:20px 18px;border-radius:18px;background:#ffffff1a;border:1px solid #ffffff33;text-align:center;color:#fff}
+.rs-none-ic{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 10px;border-radius:50%;background:#ffffff26;font-size:22px}
+.rs-none b{display:block;font-size:17px;margin-bottom:6px}
+.rs-none p{margin:0 0 14px;font-size:13px;line-height:1.5;color:#E6EDF7}
+.rs-none-ch{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.rs-none-ch span{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:#0b1a3366;font-size:12px;font-weight:600;color:#C9D6E8;text-decoration:line-through}
+.rs-none-ch i{font-size:11px}
+/* Account sign-up page (onboarding links) */
+.rs-acct-url{display:inline-flex;align-items:center;gap:6px;margin:0 auto 18px;padding:5px 12px;border-radius:999px;background:#EEF3FA;color:#0D2240;font-size:12.5px;font-weight:600}
+.rs-acct-ap{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 18px;font-weight:600;color:#0D2240}.rs-acct-ap i{font-size:26px;color:#2A71D4}

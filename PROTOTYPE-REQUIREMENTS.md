@@ -126,6 +126,11 @@ Unknown-customer fields must start blank. The prototype does not know the custom
 
 - The regular demo flows show no simulator panel. The Drop off here pill shows on every step where a journey can start, and tapping it opens the phone simulation with the panel closed. "Full list and settings" under the phone opens the panel, and the panel’s × hides it again. The start screen’s Re-engagement simulator button (or `?sim=1`) opens the simulator with the panel. Close simulator in the panel header turns it all off.
 
+- Previews (Dec 17 2026): messages that arrive at the same time (for example Text 1 and the Decagon call) all show in full on the lock screen. Earlier messages keep a one-line preview. The Next card shows what’s coming: the text itself, or an email’s subject and preheader.
+- Approved, not signed (P4): a drop-off on Choose funding or Review and sign starts today’s live approval email, as on the board ("Approval email · P4"): subject "Your loan is approved!", preheader "You’ve got our approval. Now give us yours." It goes 30 minutes after approval, then on days 1, 3, 10, 17 and 24 at 10am, email only, and stops when the customer reaches the last screen. The approval expires 30 days after the hard pull. A link opens Re-entry, the code, then the screen they left. After expiry a link opens "Your loan approval has expired".
+- Onboarding (board "V1 · Onboarding campaign · DS-08"): the pill on the Funded screen reads "Funded: start onboarding". First payment is 33 days after funding. No autopay: welcome email at 1 hour, then text and email on about day 3, about day 14, 5 days before the due date and 1 day before (5 emails, 4 texts). Autopay: welcome email, then text and email 5 days before the due date (2 emails, 1 text). No calls. A link opens a "Create your online account" page. Creating the account with autopay stops the no-autopay messages. The panel’s question 2 becomes an autopay switch.
+- No outreach allowed (for example a Credit Karma lead before accepting Regional’s terms): the lock screen shows a "No outreach for this lead" card with texts, emails and calls marked off, the pill says "No outreach allowed for Credit Karma leads", and the one button skips to the offer end.
+
 ## Authentication behavior
 
 - SMS OTP fields start empty.
