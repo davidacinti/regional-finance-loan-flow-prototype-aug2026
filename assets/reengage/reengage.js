@@ -234,9 +234,11 @@
     return { step, first: 'reentry', resume, path: ['Re-entry', 'Text code', PAGE_NAME[resume] || STEP[step]] };
   }
   const pathHtml = () => { if (kind() === 'ONB' && !stopped()) return '<p class="rs-path"><b>The link opens</b> Create your online account <i class="bi bi-chevron-right" aria-hidden="true"></i> Turn on autopay<br><small>myaccount.regionalfinance.com</small></p>'; if (R.start == null || ended() || stopped()) return ''; const r = route(); return '<p class="rs-path"><b>The link opens</b> ' + r.path.map(h).join(' <i class="bi bi-chevron-right" aria-hidden="true"></i> ') + (R.coded ? '' : '<br><small>No code entered yet, so the flow starts over</small>') + '</p>'; };
+  // Previews of today's SurveyMonkey feedback surveys: booked applicants, and everyone who didn't book.
+  const SURVEY_URL = { booked: 'https://www.surveymonkey.com/share/8512aa00-c4da-49a3-b600-6dc61508d0a4', notBooked: 'https://www.surveymonkey.com/share/5682766e-6328-4bab-abc5-d6b913548a46' };
   function openLink(m) {
+    if (m.key === 'SURVEY') { window.open(m.step === 'ONB' ? SURVEY_URL.booked : SURVEY_URL.notBooked, '_blank', 'noopener'); return; }
     stopPlay(); R.away = false; R.view = null;
-    if (m.key === 'SURVEY') { S.page = 'rsSurvey'; S.rsAnswer = null; render(); return; }
     R.events.push({ type: 'visit', t: R.clock });
     compute();
     if (kind() === 'ONB') { S.page = 'rsAccount'; render(); return; }
@@ -488,7 +490,7 @@
   function richHtml(rich, m, cta) {
     return rich.map(([k, v]) => k === 'h' ? '<h5>' + h(v) + '</h5>' : k === 'p' ? '<p>' + h(v) + '</p>' : k === 'exp' ? '<span class="rs-mail-exp">' + h(v) + '</span>'
       : k === 'btn' ? '<button type="button" class="rs-mail-btn" data-rs-link="' + m.id + '">' + h(cta) + '</button>'
-      : k === 'link' ? '<button type="button" class="rs-mail-link" data-rs-link="' + m.id + '">' + h(cta) + '</button>'
+      : k === 'link' ? '<button type="button" class="rs-mail-link" data-rs-link="' + m.id + '">' + h(cta) + ' <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></button><small class="rs-mail-src">Opens the ' + (m.step === 'ONB' ? 'booked applicants' : 'not booked') + ' survey in SurveyMonkey</small>'
       : '<ol class="rs-mail-steps">' + v.map(x => '<li><i class="bi bi-patch-check-fill" aria-hidden="true"></i><span><b>' + h(x[0]) + '</b>' + h(x[1]) + '</span></li>').join('') + '</ol>').join('');
   }
   function callHtml(m) {

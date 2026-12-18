@@ -276,3 +276,5 @@ body.rs-docked.rs-open .rs-fab{right:392px}
 .rs-mail-steps b{display:block;color:#0D2240;font-size:14px}
 .rs-mail-link{border:0;background:none;padding:0;margin:0 0 12px;color:#2F6FD6;font:700 14px "Plus Jakarta Sans",sans-serif;text-decoration:underline;cursor:pointer}
 .rs-rich .rs-mail-fine{border-top:1px solid #E5E5EA;padding-top:12px}
+.rs-mail-src{display:block;margin:-8px 0 12px;font-size:11.5px;color:#8E8E93}
+.rs-mail-link .bi{font-size:11px}
