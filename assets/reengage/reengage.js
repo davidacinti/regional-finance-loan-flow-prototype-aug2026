@@ -328,10 +328,10 @@
     const b = (ic, t, sub) => '<button type="button" class="rs-fab-drop" data-rs-drop><i class="bi ' + ic + '" aria-hidden="true"></i><span>' + t + '<small>' + h(sub) + '</small></span></button>';
     if (w.step === 'ONB') return b('bi-check2-circle', 'Funded: start onboarding', 'Welcome to first payment · ' + (S.autopay ? 'autopay on' : 'no autopay'));
     const c = w.step === 'LD' ? contact() : null, live = R.start != null && R.out && !ended();
-    const sub = live && RANK[journey().step] >= RANK[w.step] ? 'The ' + STEP[journey().step] + ' journey keeps going'
+    const sub = live && RANK[journey().step] >= RANK[w.step] ? 'The ' + STEP[journey().step] + ' re-engagement keeps going'
       : c && allowed(c) === 'no reach-outs' ? 'No outreach allowed for ' + chName(c.ch) + ' leads'
-      : c ? 'Starts the Affiliate offer journey: ' + allowed(c)
-      : w.step === 'P4' ? 'Starts today’s approval emails' : 'Starts the ' + STEP[w.step] + ' journey';
+      : c ? 'Starts the Affiliate offer re-engagement: ' + allowed(c)
+      : w.step === 'P4' ? 'Starts today’s approval emails' : 'Starts the ' + STEP[w.step] + ' re-engagement';
     return b('bi-box-arrow-left', 'Drop off here', sub);
   }
   function controls(dark) {
